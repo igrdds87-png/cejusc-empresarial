@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CEJUSC Empresarial • TJAP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,800&display=swap" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- =========================================================
+       ETAPA 1 — TELA INICIAL (#landing-screen)
+       ========================================================= -->
+  <section class="landing-screen" id="landing-screen" aria-label="Tela inicial">
+    <div class="floating-top-right">
+      <button type="button" class="icon-btn theme-toggle-btn" id="btnThemeLanding" title="Alternar modo claro/escuro" aria-label="Alternar modo claro/escuro">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="landing-center">
+      <!-- Tríade Institucional (26px de altura, sem caixas cinzas, filetes 1px × 24px) -->
+      <div class="institutional-triad" aria-hidden="true">
+        <div class="triad-scale" title="Justiça">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="16" y1="5" x2="16" y2="26" />
+            <line x1="10.5" y1="26" x2="21.5" y2="26" />
+            <line x1="12.5" y1="28.5" x2="19.5" y2="28.5" />
+            <circle cx="16" cy="4.2" r="1.2" />
+            <line x1="5.5" y1="9.5" x2="26.5" y2="9.5" />
+            <path d="M7.5 9.5L4.5 18C4.5 20.1 10.5 20.1 10.5 18L7.5 9.5Z" />
+            <path d="M24.5 9.5L21.5 18C21.5 20.1 27.5 20.1 27.5 18L24.5 9.5Z" />
+          </svg>
+        </div>
+
+        <span class="triad-divider"></span>
+
+        <!-- Bandeira Oficial do Amapá (38px × 26px, cantos 3px, verde #009B3A, amarela #FEDF00, azul #002776 + filetes brancos + triângulo branco contorno #0F172A) -->
+        <div class="triad-flag" title="Bandeira Oficial do Estado do Amapá">
+          <svg viewBox="0 0 76 52" width="38" height="26" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="76" height="16.4" fill="#009B3A" />
+            <rect x="0" y="16.4" width="76" height="1.8" fill="#FFFFFF" />
+            <rect x="0" y="18.2" width="76" height="15.6" fill="#FEDF00" />
+            <rect x="0" y="33.8" width="76" height="1.8" fill="#FFFFFF" />
+            <rect x="0" y="35.6" width="76" height="16.4" fill="#002776" />
+            <polygon points="0,0 32,26 0,52" fill="#0F172A" />
+            <polygon points="0,2.5 29,26 0,49.5" fill="#FFFFFF" />
+            <!-- Traço sutil da Fortaleza de São José de Macapá -->
+            <path d="M6 19.2 L12 19.2 L12 16.2 L19.6 26 L12 35.8 L12 32.8 L6 32.8 L9.4 26 Z" fill="none" stroke="#0F172A" stroke-width="1.4" stroke-linejoin="miter" />
+          </svg>
+        </div>
+
+        <span class="triad-divider"></span>
+
+        <span class="triad-sebrae" title="SEBRAE/AP">SEBRAE</span>
+      </div>
+
+      <p class="landing-eyebrow">TRIBUNAL DE JUSTIÇA DO ESTADO DO AMAPÁ • SEBRAE/AP</p>
+      <h1 class="landing-title">CEJUSC EMPRESARIAL</h1>
+      <p class="landing-subtitle">Assistente de Termos de Audiência</p>
+
+      <button type="button" class="btn btn-primary btn-launch" id="btnIniciarSessao">
+        <span>Iniciar Sessão</span>
+        <span class="arrow-glyph" aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    <footer class="landing-footer">
+      Made in Amapá <span class="footer-dot">•</span> por Igor Dias
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       ETAPA 2 — SPLASH SCREEN EDITORIAL IGRDDS (3,8 SEGUNDOS)
+       ========================================================= -->
+  <section class="splash-screen hidden" id="splash-screen" aria-label="Abertura IGRDDS" tabindex="0">
+    <div class="splash-glow" aria-hidden="true"></div>
+    <div class="splash-content">
+      <div class="splash-igrd" id="splashIgrd">IGRDDS</div>
+      <div class="splash-rule" aria-hidden="true"></div>
+      <div class="splash-caption">CEJUSC EMPRESARIAL • AMAPÁ</div>
+    </div>
+    <div class="splash-skip-hint">Clique ou pressione Enter / Esc para pular</div>
+  </section>
+
+  <!-- =========================================================
+       ETAPA 3 — LOBBY DE PREPARAÇÃO DA SESSÃO (CARNEIRINHOS)
+       ========================================================= -->
+  <section class="lobby-screen hidden" id="lobby-screen" aria-label="Preparação da pauta do dia">
+    <div class="floating-top-left">
+      <button type="button" class="btn-back" id="btnLobbyVoltar" title="Voltar à tela inicial">
+        <span>← Início</span>
+      </button>
+    </div>
+
+    <div class="floating-top-right">
+      <button type="button" class="icon-btn theme-toggle-btn" id="btnThemeLobby" title="Alternar modo claro/escuro" aria-label="Alternar modo claro/escuro">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="lobby-card">
+      <!-- Ilustração SVG Minimalista Animada: Carneirinhos pulando a cerquinha de madeira em loop contínuo -->
+      <div class="sheep-stage" aria-hidden="true">
+        <svg class="sheep-svg" viewBox="0 0 360 118" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sheepSkyFade" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="currentColor" stop-opacity="0" />
+              <stop offset="18%" stop-color="currentColor" stop-opacity="1" />
+              <stop offset="82%" stop-color="currentColor" stop-opacity="1" />
+              <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+            </linearGradient>
+            <mask id="sheepSceneMask" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="118">
+              <rect x="0" y="0" width="360" height="118" fill="url(#sheepSkyFade)" />
+            </mask>
+            <!-- Símbolo minimalista de um carneirinho em traço fino -->
+            <g id="minimalSheep">
+              <!-- Perninhas traseiras e dianteiras -->
+              <path d="M-10 6 L-12 14 M-5 7 L-6 14" stroke="var(--sheep-stroke)" stroke-width="1.4" stroke-linecap="round" />
+              <path d="M6 7 L8 14 M11 6 L13 13" stroke="var(--sheep-stroke)" stroke-width="1.4" stroke-linecap="round" />
+              <!-- Rabinho -->
+              <circle cx="-15.5" cy="1" r="2.2" fill="var(--sheep-fill)" stroke="var(--sheep-stroke)" stroke-width="1.3" />
+              <!-- Corpo nuvem (lã fofa minimalista) -->
+              <path
+                d="M-13 2 C-15 -3 -11 -8 -6 -7 C-4 -11 2 -11 5 -7 C10 -8 14 -4 13 1 C15 5 11 8 6 7 C3 9 -3 9 -6 7 C-11 8 -15 5 -13 2 Z"
+                fill="var(--sheep-fill)"
+                stroke="var(--sheep-stroke)"
+                stroke-width="1.45"
+                stroke-linejoin="round"
+              />
+              <!-- Detalhe sutil azul institucional na lã -->
+              <path d="M-5 -2 C-2 -4 2 -4 5 -2" stroke="var(--accent)" stroke-width="1.15" stroke-linecap="round" opacity="0.55" />
+              <!-- Cabecinha -->
+              <ellipse cx="16" cy="-1.5" rx="4.8" ry="3.8" fill="var(--sheep-head)" stroke="var(--sheep-stroke)" stroke-width="1.4" />
+              <!-- Orelhinha -->
+              <ellipse cx="13.2" cy="-4.5" rx="2.1" ry="1.1" transform="rotate(-24 13.2 -4.5)" fill="var(--sheep-fill)" stroke="var(--sheep-stroke)" stroke-width="1.2" />
+              <!-- Olhinho -->
+              <circle cx="17.8" cy="-2" r="0.85" fill="var(--sheep-stroke)" />
+            </g>
+          </defs>
+
+          <!-- Estrelinhas sutis e lua minimalista em azul institucional -->
+          <path d="M312 16 A7 7 0 1 0 321 25 A5.5 5.5 0 1 1 312 16 Z" stroke="var(--accent)" stroke-width="1.2" opacity="0.55" />
+          <circle cx="46" cy="22" r="1.2" fill="var(--accent)" opacity="0.4" />
+          <circle cx="96" cy="15" r="1" fill="var(--accent)" opacity="0.3" />
+          <circle cx="272" cy="18" r="1.1" fill="var(--accent)" opacity="0.35" />
+
+          <!-- Colina minimalista -->
+          <path d="M12 104 Q180 86 348 104" stroke="var(--fence-ground)" stroke-width="1.35" stroke-linecap="round" />
+
+          <!-- Cerquinha de madeira minimalista ao centro -->
+          <g class="wooden-fence" stroke="var(--fence-stroke)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Travessas horizontais -->
+            <line x1="148" y1="73" x2="212" y2="73" />
+            <line x1="148" y1="84" x2="212" y2="84" />
+            <!-- Estacas verticais -->
+            <path d="M158 63 L161 60 L164 63 L164 95 L158 95 Z" fill="var(--fence-fill)" />
+            <path d="M177 62 L180 59 L183 62 L183 94 L177 94 Z" fill="var(--fence-fill)" />
+            <path d="M196 63 L199 60 L202 63 L202 95 L196 95 Z" fill="var(--fence-fill)" />
+          </g>
+
+          <!-- Carneirinhos pulando em arco parabólico contínuo (com máscara suave nas laterais) -->
+          <g mask="url(#sheepSceneMask)">
+            <g class="sheep-runner sheep-1">
+              <use href="#minimalSheep" />
+            </g>
+            <g class="sheep-runner sheep-2">
+              <use href="#minimalSheep" />
+            </g>
+            <g class="sheep-runner sheep-3">
+              <use href="#minimalSheep" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="lobby-header">
+        <p class="lobby-kicker">PREPARAÇÃO DA PAUTA DO DIA</p>
+        <h2>Quem conduzirá a sessão hoje?</h2>
+      </div>
+
+      <div class="lobby-selectors">
+        <div class="lobby-group">
+          <label class="lobby-label" id="labelLobbyConc">Quem é você hoje? <span>(Conciliador/a)</span></label>
+          <div class="option-grid option-grid-2" id="lobbyConciliadorGrid" role="radiogroup" aria-labelledby="labelLobbyConc"></div>
+        </div>
+
+        <div class="lobby-group">
+          <label class="lobby-label" id="labelLobbyJuiz">Juiz / Juíza da Pauta</label>
+          <div class="option-grid option-grid-3" id="lobbyJuizGrid" role="radiogroup" aria-labelledby="labelLobbyJuiz"></div>
+        </div>
+      </div>
+
+      <div class="lobby-actions">
+        <button type="button" class="btn btn-primary btn-lobby-confirm" id="btnConfirmarLobby">
+          <span>Confirmar e Abrir Bancada</span>
+          <span class="arrow-glyph" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TRANSIÇÃO BREVE DO LOBBY PARA A BANCADA (~0,8s)
+       ========================================================= -->
+  <div class="lobby-transition hidden" id="lobbyTransition" aria-hidden="true">
+    <div class="lobby-transition-inner">
+      <div class="mini-pulse-bar"></div>
+      <span>Abrindo bancada...</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ETAPA 4 — BANCADA DE TRABALHO PASSO A PASSO ("UM DE CADA VEZ")
+       ========================================================= -->
+  <div class="workbench-screen hidden" id="workbench-screen">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button type="button" class="btn-back" id="btnVoltarInicio" title="Voltar à tela inicial">
+            <span>← Início</span>
+          </button>
+          <span class="topbar-sep"></span>
+          <span class="brand-name">CEJUSC EMPRESARIAL</span>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="team-summary-btn" id="btnTrocarEquipe" title="Trocar Conciliador(a) ou Magistrado(a)">
+            <span class="team-summary-dot" aria-hidden="true"></span>
+            <span id="activeTeamSummary">Igor Dias • Dra. Eleusa Muniz</span>
+            <span class="team-edit-tag">Trocar</span>
+          </button>
+
+          <button type="button" class="icon-btn theme-toggle-btn" id="btnThemeApp" title="Alternar modo claro/escuro" aria-label="Alternar modo claro/escuro">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="icon-sun hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/>
+              <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+              <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+          </button>
+
+          <button type="button" class="icon-btn" id="btnOpenSettings" title="Configurações" aria-label="Configurações">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workbench-main">
+      <div class="workspace-grid">
+        <!-- =====================================================
+             COLUNA ESQUERDA — STEPPER MINIMALISTA ("UM DE CADA VEZ")
+             ===================================================== -->
+        <section class="pane pane-stepper" aria-label="Preenchimento guiado em 4 passos">
+          <div class="stepper-head">
+            <div class="stepper-nav" role="tablist" aria-label="Passos do termo">
+              <button type="button" class="step-pill active" data-step="1" role="tab" aria-selected="true">
+                <span class="step-num">1</span>
+                <span class="step-lbl">Horário &amp; PJe</span>
+              </button>
+              <button type="button" class="step-pill" data-step="2" role="tab" aria-selected="false">
+                <span class="step-num">2</span>
+                <span class="step-lbl">Polo Ativo</span>
+              </button>
+              <button type="button" class="step-pill" data-step="3" role="tab" aria-selected="false">
+                <span class="step-num">3</span>
+                <span class="step-lbl">Polo Passivo</span>
+              </button>
+              <button type="button" class="step-pill" data-step="4" role="tab" aria-selected="false">
+                <span class="step-num">4</span>
+                <span class="step-lbl">Desfecho</span>
+              </button>
+            </div>
+            <div class="stepper-progress-track" aria-hidden="true">
+              <div class="stepper-progress-fill" id="stepperProgressFill" style="width: 25%"></div>
+            </div>
+          </div>
+
+          <div class="stepper-body">
+            <!-- PASSO 1 — Horário & Entrada de Dados (Espelho PJe Opcional ou Manual) -->
+            <div class="step-panel" id="step-1" data-step-panel="1">
+              <div class="step-title-block">
+                <h1>Passo 1 — Horário &amp; Dados Iniciais</h1>
+                <p>Defina o horário e a classe/fase. Você pode colar o espelho do PJe (opcional) ou adicionar as partes manualmente.</p>
+              </div>
+
+              <div class="form-row form-row-2">
+                <div class="field">
+                  <label for="selHorario">Horário da Audiência</label>
+                  <select id="selHorario" class="control"></select>
+                  <span class="field-hint" id="horarioRangeHint">08h30min às 08h45min</span>
+                </div>
+
+                <div class="field">
+                  <label>Classe / Fase</label>
+                  <div class="segmented" role="group" aria-label="Fase processual">
+                    <button type="button" class="seg-btn active" data-fase="conhecimento">Conhecimento</button>
+                    <button type="button" class="seg-btn" data-fase="execucao">Execução</button>
+                  </div>
+                  <span class="field-hint" id="faseHint">Requerente / Requerida</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Como deseja informar as partes? <span class="label-optional">(opcional)</span></label>
+                <div class="segmented" role="group" aria-label="Modo de entrada das partes">
+                  <button type="button" class="seg-btn active" data-entrada-modo="pje">Espelho do PJe (opcional)</button>
+                  <button type="button" class="seg-btn" data-entrada-modo="manual">Adicionar manualmente</button>
+                </div>
+              </div>
+
+              <!-- Opção A: Espelho do PJe (opcional) -->
+              <div class="card-section" id="entradaPjeBox">
+                <div class="section-row-head">
+                  <label for="pjeInput" class="section-label">Espelho do PJe <span class="label-optional">(opcional)</span></label>
+                  <button type="button" class="btn-link" id="btnLimparPje">Limpar colagem</button>
+                </div>
+                <textarea
+                  id="pjeInput"
+                  class="control control-textarea"
+                  rows="5"
+                  placeholder="Cole aqui o bloco Polo ativo / Polo passivo do PJe (ou clique em Próximo para preencher nos passos 2 e 3)...&#10;Ex.: C. A. CARVALHO NETO LTDA - CNPJ: 16.826.639/0001-60 (AUTOR)&#10;TATIANE DOS ANJOS BARROS - OAB AP3722-A (ADVOGADO)"
+                ></textarea>
+                <div class="pje-actions">
+                  <button type="button" class="btn btn-secondary" id="btnPuxarPje">
+                    <span>Puxar Dados do PJe</span>
+                  </button>
+                  <span class="pje-feedback" id="pjeFeedback"></span>
+                </div>
+              </div>
+
+              <!-- Opção B: Adição Manual Rápida (suporta múltiplos polos ativos e passivos) -->
+              <div class="card-section hidden" id="entradaManualBox">
+                <div class="manual-polo-block">
+                  <div class="section-row-head">
+                    <p class="subcard-title" id="manualAtivoNomeLabel">Polo Ativo (Requerente)</p>
+                    <button type="button" class="btn-add-mini" id="btnManualAddAtivo">+ Adicionar Polo Ativo</button>
+                  </div>
+                  <div id="manualAtivosList" class="manual-party-list"></div>
+                </div>
+
+                <div class="manual-polo-block sub-fields">
+                  <div class="section-row-head">
+                    <p class="subcard-title" id="manualPassivoNomeLabel">Polo Passivo (Requerida)</p>
+                    <button type="button" class="btn-add-mini" id="btnManualAddPassivo">+ Adicionar Polo Passivo</button>
+                  </div>
+                  <div id="manualPassivosList" class="manual-party-list"></div>
+                </div>
+
+                <span class="field-hint">Os dados digitados aqui ficam sincronizados com os Passos 2 e 3 (presença, preposto e advogado de cada parte).</span>
+              </div>
+            </div>
+
+            <!-- PASSO 2 — Polo Ativo (Autor/Exequente) -->
+            <div class="step-panel hidden" id="step-2" data-step-panel="2">
+              <div class="step-title-block">
+                <h1 id="step2Title">Passo 2 — Polo Ativo (Autor / Requerente)</h1>
+                <p>Confira os dados cadastrais, presença, preposto e advogado de cada parte do polo ativo.</p>
+              </div>
+
+              <!-- Barra de múltiplos polos ativos -->
+              <div class="party-tabs-bar" id="ativoTabsBar" aria-label="Partes do polo ativo"></div>
+
+              <div class="field">
+                <label for="ativoNome">Nome / Razão Social (CAIXA ALTA no termo)</label>
+                <input type="text" id="ativoNome" class="control" placeholder="Ex.: EMPRESA EXEMPLO LTDA" />
+              </div>
+
+              <div class="form-row form-row-2">
+                <div class="field">
+                  <label for="ativoDoc">CPF ou CNPJ</label>
+                  <input type="text" id="ativoDoc" class="control" placeholder="000.000.000-00 ou 00.000.000/0001-00" />
+                </div>
+
+                <div class="field">
+                  <label>Gênero / Artigo</label>
+                  <div class="segmented" role="group" aria-label="Gênero polo ativo">
+                    <button type="button" class="seg-btn active" data-ativo-gen="a">a (feminino / PJ)</button>
+                    <button type="button" class="seg-btn" data-ativo-gen="o">o (masculino)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Comparecimento</label>
+                <div class="segmented segmented-lg" role="group" aria-label="Presença polo ativo">
+                  <button type="button" class="seg-btn active" data-ativo-presenca="presente">Presente</button>
+                  <button type="button" class="seg-btn" data-ativo-presenca="ausente">Ausente</button>
+                </div>
+              </div>
+
+              <!-- Bloco Polo Ativo PRESENTE -->
+              <div id="ativoPresenteBox" class="conditional-stack">
+                <div class="card-section">
+                  <div class="field">
+                    <label>Preposto(a)</label>
+                    <div class="segmented" role="group" aria-label="Tipo de preposto polo ativo">
+                      <button type="button" class="seg-btn active" data-ativo-preposto="nao">Não</button>
+                      <button type="button" class="seg-btn" data-ativo-preposto="oficial">Oficial (CPF auto)</button>
+                      <button type="button" class="seg-btn" data-ativo-preposto="avulso">Avulso</button>
+                    </div>
+                  </div>
+
+                  <div id="ativoPrepostoOficialWrap" class="hidden sub-fields">
+                    <div class="field">
+                      <label for="ativoPrepostoOficial">Preposta Oficial</label>
+                      <select id="ativoPrepostoOficial" class="control"></select>
+                      <span class="field-hint" id="ativoPrepostoOficialCpf"></span>
+                    </div>
+                  </div>
+
+                  <div id="ativoPrepostoAvulsoWrap" class="hidden sub-fields">
+                    <div class="form-row form-row-2">
+                      <div class="field">
+                        <label for="ativoPrepostoNome">Nome do(a) Preposto(a)</label>
+                        <input type="text" id="ativoPrepostoNome" class="control" placeholder="Nome completo" />
+                      </div>
+                      <div class="field">
+                        <label for="ativoPrepostoCpf">CPF do(a) Preposto(a)</label>
+                        <input type="text" id="ativoPrepostoCpf" class="control" placeholder="000.000.000-00" />
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label>Gênero do(a) Preposto(a)</label>
+                      <div class="segmented" role="group">
+                        <button type="button" class="seg-btn active" data-ativo-prepgen="F">Preposta (F)</button>
+                        <button type="button" class="seg-btn" data-ativo-prepgen="M">Preposto (M)</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="ativoCartaWrap" class="hidden sub-fields">
+                    <div class="field">
+                      <label>Carta de Preposição</label>
+                      <div class="segmented" role="group">
+                        <button type="button" class="seg-btn active" data-ativo-carta="juntada">Juntada (ID)</button>
+                        <button type="button" class="seg-btn" data-ativo-carta="prazo">Prazo p/ juntar</button>
+                      </div>
+                    </div>
+                    <div id="ativoCartaIdWrap" class="field">
+                      <label for="ativoCartaId">ID da Carta de Preposição</label>
+                      <input type="text" id="ativoCartaId" class="control" placeholder="Ex.: 32908910" />
+                    </div>
+                    <div id="ativoCartaPrazoWrap" class="field hidden">
+                      <label for="ativoCartaPrazoDias">Prazo para juntada (dias)</label>
+                      <input type="number" id="ativoCartaPrazoDias" class="control" min="1" max="30" value="5" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Advogado SEMPRE posicionado depois do preposto -->
+                <div class="card-section">
+                  <div class="field">
+                    <label>Advogado(a) na qualificação</label>
+                    <div class="segmented" role="group" aria-label="Advogado polo ativo">
+                      <button type="button" class="seg-btn" data-ativo-adv="sim">Sim</button>
+                      <button type="button" class="seg-btn active" data-ativo-adv="nao">Não</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bloco Polo Ativo AUSENTE -->
+              <div id="ativoAusenteBox" class="conditional-stack hidden">
+                <div class="card-section">
+                  <div class="field">
+                    <label for="ativoAusenciaMotivo">Hipótese de Ausência</label>
+                    <select id="ativoAusenciaMotivo" class="control"></select>
+                  </div>
+
+                  <div id="ativoAusenciaInjustWrap" class="sub-fields">
+                    <div class="field">
+                      <label for="ativoAusenciaIntimacaoId">ID da Certidão de Intimação (opcional)</label>
+                      <input type="text" id="ativoAusenciaIntimacaoId" class="control" placeholder="Ex.: 32811022" />
+                    </div>
+                  </div>
+
+                  <div id="ativoAusenciaPetWrap" class="sub-fields hidden">
+                    <div class="form-row form-row-2">
+                      <div class="field">
+                        <label for="ativoAusenciaPetId">ID da Petição</label>
+                        <input type="text" id="ativoAusenciaPetId" class="control" placeholder="Ex.: 32908910" />
+                      </div>
+                      <div class="field">
+                        <label for="ativoAusenciaPetPedido">Pedido formulado</label>
+                        <input type="text" id="ativoAusenciaPetPedido" class="control" placeholder="Ex.: redesignação com novo endereço" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Campos do Advogado do Polo Ativo (compartilhados para Presente+Adv, Peticionou, ou Só Advogado) -->
+              <div id="ativoAdvFieldsWrap" class="card-section hidden">
+                <p class="subcard-title" id="ativoAdvTitle">Dados do(a) Advogado(a) — Polo Ativo</p>
+                <div class="form-row form-row-2">
+                  <div class="field">
+                    <label for="ativoAdvNome">Nome do(a) Advogado(a)</label>
+                    <input type="text" id="ativoAdvNome" class="control" placeholder="Ex.: TATIANE DOS ANJOS BARROS" />
+                  </div>
+                  <div class="field">
+                    <label>Tratamento</label>
+                    <div class="segmented" role="group">
+                      <button type="button" class="seg-btn active" data-ativo-advgen="F">Dra.</button>
+                      <button type="button" class="seg-btn" data-ativo-advgen="M">Dr.</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row form-row-2">
+                  <div class="field">
+                    <label for="ativoAdvOab">OAB</label>
+                    <input type="text" id="ativoAdvOab" class="control" placeholder="Ex.: OAB/AP 3722-A" />
+                  </div>
+                  <div class="field">
+                    <label for="ativoAdvProcId">ID da Procuração (opcional)</label>
+                    <input type="text" id="ativoAdvProcId" class="control" placeholder="Ex.: 31900112" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PASSO 3 — Polo Passivo (Réu/Executado) & Ouvinte -->
+            <div class="step-panel hidden" id="step-3" data-step-panel="3">
+              <div class="step-title-block">
+                <h1 id="step3Title">Passo 3 — Polo Passivo (Réu / Requerida) &amp; Ouvinte</h1>
+                <p>Informe comparecimento ou motivo de ausência de cada parte passiva e eventual ouvinte.</p>
+              </div>
+
+              <!-- Barra de múltiplos polos passivos -->
+              <div class="party-tabs-bar" id="passivoTabsBar" aria-label="Partes do polo passivo"></div>
+
+              <div class="field">
+                <label for="passivoNome">Nome / Razão Social (CAIXA ALTA no termo)</label>
+                <input type="text" id="passivoNome" class="control" placeholder="Ex.: COMERCIAL NORTE LTDA" />
+              </div>
+
+              <div class="form-row form-row-2">
+                <div class="field">
+                  <label for="passivoDoc">CPF ou CNPJ</label>
+                  <input type="text" id="passivoDoc" class="control" placeholder="000.000.000-00 ou 00.000.000/0001-00" />
+                </div>
+
+                <div class="field">
+                  <label>Gênero / Artigo</label>
+                  <div class="segmented" role="group" aria-label="Gênero polo passivo">
+                    <button type="button" class="seg-btn active" data-passivo-gen="a">a (feminino / PJ)</button>
+                    <button type="button" class="seg-btn" data-passivo-gen="o">o (masculino)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Comparecimento</label>
+                <div class="segmented segmented-lg" role="group" aria-label="Presença polo passivo">
+                  <button type="button" class="seg-btn active" data-passivo-presenca="presente">Presente</button>
+                  <button type="button" class="seg-btn" data-passivo-presenca="ausente">Ausente</button>
+                </div>
+              </div>
+
+              <!-- Bloco Polo Passivo PRESENTE -->
+              <div id="passivoPresenteBox" class="conditional-stack">
+                <div class="card-section">
+                  <div class="field">
+                    <label>Preposto(a)</label>
+                    <div class="segmented" role="group">
+                      <button type="button" class="seg-btn active" data-passivo-preposto="nao">Não</button>
+                      <button type="button" class="seg-btn" data-passivo-preposto="oficial">Oficial (CPF auto)</button>
+                      <button type="button" class="seg-btn" data-passivo-preposto="avulso">Avulso</button>
+                    </div>
+                  </div>
+
+                  <div id="passivoPrepostoOficialWrap" class="hidden sub-fields">
+                    <div class="field">
+                      <label for="passivoPrepostoOficial">Preposta Oficial</label>
+                      <select id="passivoPrepostoOficial" class="control"></select>
+                      <span class="field-hint" id="passivoPrepostoOficialCpf"></span>
+                    </div>
+                  </div>
+
+                  <div id="passivoPrepostoAvulsoWrap" class="hidden sub-fields">
+                    <div class="form-row form-row-2">
+                      <div class="field">
+                        <label for="passivoPrepostoNome">Nome do(a) Preposto(a)</label>
+                        <input type="text" id="passivoPrepostoNome" class="control" placeholder="Nome completo" />
+                      </div>
+                      <div class="field">
+                        <label for="passivoPrepostoCpf">CPF do(a) Preposto(a)</label>
+                        <input type="text" id="passivoPrepostoCpf" class="control" placeholder="000.000.000-00" />
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label>Gênero do(a) Preposto(a)</label>
+                      <div class="segmented" role="group">
+                        <button type="button" class="seg-btn active" data-passivo-prepgen="F">Preposta (F)</button>
+                        <button type="button" class="seg-btn" data-passivo-prepgen="M">Preposto (M)</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="passivoCartaWrap" class="hidden sub-fields">
+                    <div class="field">
+                      <label>Carta de Preposição</label>
+                      <div class="segmented" role="group">
+                        <button type="button" class="seg-btn active" data-passivo-carta="juntada">Juntada (ID)</button>
+                        <button type="button" class="seg-btn" data-passivo-carta="prazo">Prazo p/ juntar</button>
+                      </div>
+                    </div>
+                    <div id="passivoCartaIdWrap" class="field">
+                      <label for="passivoCartaId">ID da Carta de Preposição</label>
+                      <input type="text" id="passivoCartaId" class="control" placeholder="Ex.: 32908910" />
+                    </div>
+                    <div id="passivoCartaPrazoWrap" class="field hidden">
+                      <label for="passivoCartaPrazoDias">Prazo para juntada (dias)</label>
+                      <input type="number" id="passivoCartaPrazoDias" class="control" min="1" max="30" value="5" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Advogado SEMPRE posicionado depois do preposto -->
+                <div class="card-section">
+                  <div class="field">
+                    <label>Advogado(a) na qualificação</label>
+                    <div class="segmented" role="group">
+                      <button type="button" class="seg-btn" data-passivo-adv="sim">Sim</button>
+                      <button type="button" class="seg-btn active" data-passivo-adv="nao">Não</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bloco Polo Passivo AUSENTE (6 hipóteses) -->
+              <div id="passivoAusenteBox" class="conditional-stack hidden">
+                <div class="card-section">
+                  <div class="field">
+                    <label for="passivoAusenciaMotivo">Situação da Citação / Ausência</label>
+                    <select id="passivoAusenciaMotivo" class="control"></select>
+                  </div>
+
+                  <div id="passivoAusenciaCertWrap" class="sub-fields">
+                    <div class="field">
+                      <label for="passivoAusenciaCertId" id="passivoAusenciaCertLabel">ID da Certidão / AR</label>
+                      <input type="text" id="passivoAusenciaCertId" class="control" placeholder="Ex.: 32829942" />
+                    </div>
+                  </div>
+
+                  <div id="passivoAusenciaPetWrap" class="sub-fields hidden">
+                    <div class="form-row form-row-2">
+                      <div class="field">
+                        <label for="passivoAusenciaPetId">ID da Petição</label>
+                        <input type="text" id="passivoAusenciaPetId" class="control" placeholder="Ex.: 32908910" />
+                      </div>
+                      <div class="field">
+                        <label for="passivoAusenciaPetPedido">Pedido formulado</label>
+                        <input type="text" id="passivoAusenciaPetPedido" class="control" placeholder="Ex.: juntada de documento / adiamento" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Campos do Advogado do Polo Passivo -->
+              <div id="passivoAdvFieldsWrap" class="card-section hidden">
+                <p class="subcard-title">Dados do(a) Advogado(a) — Polo Passivo</p>
+                <div class="form-row form-row-2">
+                  <div class="field">
+                    <label for="passivoAdvNome">Nome do(a) Advogado(a)</label>
+                    <input type="text" id="passivoAdvNome" class="control" placeholder="Ex.: JOÃO DA SILVA" />
+                  </div>
+                  <div class="field">
+                    <label>Tratamento</label>
+                    <div class="segmented" role="group">
+                      <button type="button" class="seg-btn active" data-passivo-advgen="F">Dra.</button>
+                      <button type="button" class="seg-btn" data-passivo-advgen="M">Dr.</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row form-row-2">
+                  <div class="field">
+                    <label for="passivoAdvOab">OAB</label>
+                    <input type="text" id="passivoAdvOab" class="control" placeholder="Ex.: OAB/AP 1234" />
+                  </div>
+                  <div class="field">
+                    <label for="passivoAdvProcId">ID da Procuração (opcional)</label>
+                    <input type="text" id="passivoAdvProcId" class="control" placeholder="Ex.: 31900112" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Toggle discreto de Ouvinte (Acadêmico de Direito) -->
+              <div class="ouvinte-card">
+                <label class="switch-row" for="ouvinteToggle">
+                  <div>
+                    <span class="switch-title">Ouvinte (Acadêmico de Direito)</span>
+                    <span class="switch-sub">Registrar acompanhamento para fins acadêmicos/estágio</span>
+                  </div>
+                  <input type="checkbox" id="ouvinteToggle" class="switch-input" />
+                  <span class="switch-slider" aria-hidden="true"></span>
+                </label>
+                <div id="ouvinteInputWrap" class="sub-fields hidden">
+                  <input type="text" id="ouvinteNomes" class="control" placeholder="Nome completo do(s) ouvinte(s)..." />
+                </div>
+              </div>
+            </div>
+
+            <!-- PASSO 4 — Modelo & Desfecho -->
+            <div class="step-panel hidden" id="step-4" data-step-panel="4">
+              <div class="step-title-block">
+                <h1>Passo 4 — Modelo &amp; Desfecho</h1>
+                <p>Modelo sincronizado automaticamente com os passos anteriores. Preencha apenas as variáveis do desfecho.</p>
+              </div>
+
+              <div class="field">
+                <div class="section-row-head">
+                  <label for="selModelo">Modelo Oficial de Desfecho</label>
+                  <span class="auto-sync-hint" id="modeloAutoHint">Sincronizado automaticamente</span>
+                </div>
+                <select id="selModelo" class="control control-lg"></select>
+                <span class="field-hint" id="modeloSubtituloHint"></span>
+              </div>
+
+              <!-- Campos Variáveis Exclusivos do Modelo Escolhido -->
+              <div id="modeloVariaveisWrap" class="conditional-stack"></div>
+            </div>
+          </div>
+
+          <div class="pane-footer stepper-footer">
+            <div class="footer-left-actions">
+              <button type="button" class="btn btn-ghost" id="btnStepPrev" disabled>← Anterior</button>
+              <button type="button" class="btn-link danger-link" id="btnNovoTermo" title="Limpar todos os campos e iniciar nova audiência">Nova audiência</button>
+            </div>
+            <div class="footer-right-actions">
+              <button type="button" class="btn btn-secondary" id="btnStepNext">Próximo →</button>
+              <button type="button" class="btn btn-primary hidden" id="btnGerarTermo">
+                <span>Gerar Termo</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             COLUNA DIREITA — TERMO DE AUDIÊNCIA (SEM PÍLULA VERDE)
+             ===================================================== -->
+        <section class="pane pane-output" aria-label="Prévia do termo de audiência">
+          <div class="pane-header output-header">
+            <h2>Termo de Audiência</h2>
+            <p class="pane-sub">Prévia editável pronta para cópia rica no PJe.</p>
+          </div>
+
+          <div class="alert-strip hidden" id="outputAlertStrip" role="alert"></div>
+
+          <div class="output-surface" id="outputSurface">
+            <div class="empty-state" id="outputEmptyState">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+              <p>O termo padronizado aparecerá aqui.</p>
+              <span>CEJUSC Empresarial • TJAP / SEBRAE-AP</span>
+            </div>
+
+            <div
+              id="termoOutput"
+              class="termo-editor hidden"
+              contenteditable="true"
+              spellcheck="true"
+              role="textbox"
+              aria-multiline="true"
+              aria-label="Termo de Audiência gerado"
+            ></div>
+          </div>
+
+          <div class="pane-footer output-footer">
+            <button type="button" class="btn btn-ghost" id="btnLimparTermo">Limpar termo</button>
+            <button type="button" class="btn btn-primary" id="btnCopiarTermo" disabled>
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>Copiar Termo</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MODAL RÁPIDO — TROCAR CONCILIADOR / MAGISTRADO
+       ========================================================= -->
+  <div class="modal-backdrop hidden" id="teamModal" role="dialog" aria-modal="true" aria-labelledby="teamModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="teamModalTitle">Equipe da Pauta</h2>
+          <p class="pane-sub">Altere o conciliador ou magistrado a qualquer momento.</p>
+        </div>
+        <button type="button" class="icon-close" id="btnCloseTeamModal" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="modalSelConciliador">Conciliador(a)</label>
+          <select id="modalSelConciliador" class="control"></select>
+        </div>
+        <div class="field" style="margin-top: 12px;">
+          <label for="modalSelJuiz">Juiz / Juíza da Pauta</label>
+          <select id="modalSelJuiz" class="control"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnAbrirLobbyDeNovo">Abrir tela de preparação</button>
+        <div class="footer-right-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnCancelTeamModal">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnSaveTeamModal">Aplicar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL DE CONFIGURAÇÕES
+       ========================================================= -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle">Configurações</h2>
+          <p class="pane-sub">Motor 100% offline com rascunho automático no navegador.</p>
+        </div>
+        <button type="button" class="icon-close" id="btnCloseSettings" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box">
+          <strong>Regras Oficiais Ativas:</strong>
+          <ul>
+            <li>Data atual do sistema com espaço inquebrável (<code>às 08h45min</code>).</li>
+            <li>Omissão automática de supervisão para <strong>Odjan</strong>.</li>
+            <li>Advogado sempre qualificado após o preposto.</li>
+            <li>Cláusula do art. 24 (Res. 1074/2016-TJAP) exibida apenas com parte presente.</li>
+            <li>Rascunho protegido automaticamente contra F5 via <code>sessionStorage</code>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost btn-sm danger-text" id="btnLimparRascunhoModal">Limpar rascunho salvo</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnOkSettings">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Minimalista -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="js/default_data.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/manual_prompt.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

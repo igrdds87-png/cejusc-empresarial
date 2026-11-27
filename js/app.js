@@ -1,0 +1,1639 @@
+/* ==========================================================================
+   js/app.js — Controlador das 4 Etapas do CEJUSC Empresarial
+   1. Tela Inicial (#landing-screen)
+   2. Splash Editorial IGRDDS (3,8s — pulável por clique, Enter ou Esc)
+   3. Lobby de Preparação com Carneirinhos + Seleção de Equipe
+   4. Bancada de Trabalho Passo a Passo ("Um de Cada Vez") com suporte a
+      múltiplos polos ativos e passivos + Espelho PJe opcional / manual
+      + Cópia Rica PJe + Rascunho automático em sessionStorage contra F5
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const D = window.CejuscData;
+  const U = window.CejuscUtils;
+  const M = window.CejuscManual;
+
+  const $ = (id) => document.getElementById(id);
+
+  const THEME_STORAGE_KEY = 'cejusc_theme_mode_v4';
+  const TEAM_STORAGE_KEY = 'cejusc_team_prefs_v4';
+  const DRAFT_SESSION_KEY = 'cejusc_workbench_draft_v4';
+
+  const SPLASH_DURATION_MS = 3800;
+  const LOBBY_TRANSITION_MS = 800;
+
+  let splashTimer = null;
+  let isTransitioning = false;
+
+  /* ---------- Estado Padrão do Aplicativo ---------- */
+  function createDefaultParty(isPassivo) {
+    return {
+      nome: '',
+      doc: '',
+      genero: 'a',
+      presente: true,
+      prepostoTipo: 'nao', // nao | oficial | avulso
+      prepostoOficialId: D.PREPOSTOS_OFICIAIS[0].id,
+      prepostoNome: '',
+      prepostoCpf: '',
+      prepostoGenero: 'F',
+      cartaTipo: 'juntada', // juntada | prazo
+      cartaId: '',
+      cartaPrazoDias: 5,
+      temAdv: false,
+      advNome: '',
+      advGenero: 'F',
+      advOab: '',
+      advProcId: '',
+      // Ausência
+      ausenciaMotivo: isPassivo ? 'mandado_negativo' : 'injustificada',
+      ausenciaIntimacaoId: '',
+      ausenciaCertId: '',
+      ausenciaPetId: '',
+      ausenciaPetPedido: ''
+    };
+  }
+
+  function createDefaultVariaveis() {
+    return {
+      acordoValorTotal: '',
+      acordoParcelamento: 'parcelado',
+      acordoQtdParcelas: '2',
+      acordoValorParcela: '',
+      acordoDataPrimeira: '',
+      acordoDiaDemais: '',
+      acordoFormaPagamento: 'pix',
+      acordoPixChave: '',
+      acordoDadosBancarios: '',
+      acordoMulta: '10',
+      acordoAtrasoDias: '5',
+      acordoObservacao: '',
+      redesigTipo: 'endereco_informado',
+      redesigEndereco: '',
+      redesigPetId: '',
+      redesigPrazoDias: '5',
+      reveliaProvas: 'sem_provas',
+      reveliaCertId: '',
+      consultaTipo: 'mandado',
+      consultaPrecatoriaId: '',
+      pesquisaPrazoDias: '15',
+      pesquisaSistemas: '',
+      extincaoCustas: 'se_aplicavel',
+      obitoAcao: 'suspensao_15',
+      obitoCertId: '',
+      baixadaAcao: 'manifestacao_5',
+      baixadaCertId: '',
+      infrutiferaObs: ''
+    };
+  }
+
+  function createDefaultState() {
+    const savedTeam = loadTeamPrefs();
+    return {
+      screen: 'landing',
+      step: 1,
+      conciliadorId: savedTeam.conciliadorId,
+      juizId: savedTeam.juizId,
+      horario: D.HORARIOS_PAUTA[0],
+      fase: 'conhecimento',
+      entradaModo: 'pje', // pje | manual
+      pjeRaw: '',
+      ativos: [createDefaultParty(false)],
+      passivos: [createDefaultParty(true)],
+      activeAtivoIdx: 0,
+      activePassivoIdx: 0,
+      ouvinte: {
+        ativo: false,
+        nomes: ''
+      },
+      modelo: 'acordo_conhecimento',
+      modeloManual: false,
+      variaveis: createDefaultVariaveis(),
+      termoHtml: '',
+      termoMarkdown: ''
+    };
+  }
+
+  let state = createDefaultState();
+
+  function getActiveParty(prefix) {
+    const isPassivo = prefix === 'passivo';
+    const list = isPassivo ? state.passivos : state.ativos;
+    const idxKey = isPassivo ? 'activePassivoIdx' : 'activeAtivoIdx';
+    if (!Array.isArray(list) || list.length === 0) {
+      if (isPassivo) state.passivos = [createDefaultParty(true)];
+      else state.ativos = [createDefaultParty(false)];
+      state[idxKey] = 0;
+    }
+    const curList = isPassivo ? state.passivos : state.ativos;
+    if (state[idxKey] < 0 || state[idxKey] >= curList.length) {
+      state[idxKey] = 0;
+    }
+    return curList[state[idxKey]];
+  }
+
+  /* ---------- Persistência (localStorage para Tema/Equipe + sessionStorage para Rascunho F5) ---------- */
+  function loadTeamPrefs() {
+    const fallback = {
+      conciliadorId: 'igor',
+      juizId: 'eleusa'
+    };
+    try {
+      const raw = localStorage.getItem(TEAM_STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      const concId = parsed.conciliadorId === 'dinaura' ? 'nara' : parsed.conciliadorId;
+      return {
+        conciliadorId: D.CONCILIADORES.some(c => c.id === concId) ? concId : fallback.conciliadorId,
+        juizId: D.JUIZES.some(j => j.id === parsed.juizId) ? parsed.juizId : fallback.juizId
+      };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveTeamPrefs() {
+    try {
+      localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify({
+        conciliadorId: state.conciliadorId,
+        juizId: state.juizId
+      }));
+    } catch (_) { /* ignore */ }
+  }
+
+  function saveDraftToSession() {
+    try {
+      sessionStorage.setItem(DRAFT_SESSION_KEY, JSON.stringify(state));
+    } catch (_) { /* ignore */ }
+  }
+
+  function loadDraftFromSession() {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_SESSION_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return false;
+
+      const base = createDefaultState();
+      state = Object.assign(base, parsed);
+
+      // Migração compatível com rascunhos anteriores (single -> arrays)
+      if (Array.isArray(parsed.ativos) && parsed.ativos.length > 0) {
+        state.ativos = parsed.ativos.map(p => Object.assign(createDefaultParty(false), p || {}));
+      } else if (parsed.ativo) {
+        state.ativos = [Object.assign(createDefaultParty(false), parsed.ativo)];
+      } else {
+        state.ativos = [createDefaultParty(false)];
+      }
+
+      if (Array.isArray(parsed.passivos) && parsed.passivos.length > 0) {
+        state.passivos = parsed.passivos.map(p => Object.assign(createDefaultParty(true), p || {}));
+      } else if (parsed.passivo) {
+        state.passivos = [Object.assign(createDefaultParty(true), parsed.passivo)];
+      } else {
+        state.passivos = [createDefaultParty(true)];
+      }
+
+      state.activeAtivoIdx = Math.min(Math.max(0, Number(parsed.activeAtivoIdx) || 0), state.ativos.length - 1);
+      state.activePassivoIdx = Math.min(Math.max(0, Number(parsed.activePassivoIdx) || 0), state.passivos.length - 1);
+      state.ouvinte = Object.assign({ ativo: false, nomes: '' }, parsed.ouvinte || {});
+      state.variaveis = Object.assign(createDefaultVariaveis(), parsed.variaveis || {});
+
+      if (state.conciliadorId === 'dinaura') state.conciliadorId = 'nara';
+      if (!D.CONCILIADORES.some(c => c.id === state.conciliadorId)) state.conciliadorId = 'igor';
+      if (!D.JUIZES.some(j => j.id === state.juizId)) state.juizId = 'eleusa';
+      if (!D.HORARIOS_PAUTA.includes(state.horario)) state.horario = D.HORARIOS_PAUTA[0];
+      if (!D.MODELOS_DESFECHO.some(m => m.id === state.modelo)) state.modelo = 'acordo_conhecimento';
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function clearDraftSession() {
+    try {
+      sessionStorage.removeItem(DRAFT_SESSION_KEY);
+    } catch (_) { /* ignore */ }
+  }
+
+  /* ---------- Toast ---------- */
+  function showToast(message, type) {
+    const container = $('toastContainer');
+    if (!container) return;
+    const div = document.createElement('div');
+    div.className = 'toast' + (type ? ' ' + type : '');
+    div.textContent = message;
+    container.appendChild(div);
+    setTimeout(() => {
+      div.style.opacity = '0';
+      div.style.transition = 'opacity 0.2s ease';
+      setTimeout(() => div.remove(), 220);
+    }, 3000);
+  }
+
+  /* ---------- Tema Claro / Escuro ---------- */
+  function getSavedTheme() {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+    } catch (_) {
+      return 'light';
+    }
+  }
+
+  function applyTheme(mode) {
+    const isDark = mode === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch (_) { /* ignore */ }
+
+    document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+      const moon = btn.querySelector('.icon-moon');
+      const sun = btn.querySelector('.icon-sun');
+      if (moon) moon.classList.toggle('hidden', isDark);
+      if (sun) sun.classList.toggle('hidden', !isDark);
+      btn.title = isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro';
+    });
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  }
+
+  /* ---------- Navegação entre as 4 Etapas ---------- */
+  function showScreen(screenName) {
+    $('landing-screen').classList.toggle('hidden', screenName !== 'landing');
+    $('lobby-screen').classList.toggle('hidden', screenName !== 'lobby');
+    $('workbench-screen').classList.toggle('hidden', screenName !== 'workbench');
+    state.screen = screenName;
+    saveDraftToSession();
+  }
+
+  function startSplashToLobby() {
+    if (isTransitioning) return;
+    isTransitioning = true;
+
+    const landing = $('landing-screen');
+    const splash = $('splash-screen');
+
+    landing.classList.add('fade-out');
+
+    setTimeout(() => {
+      landing.classList.add('hidden');
+      landing.classList.remove('fade-out');
+
+      splash.classList.remove('hidden', 'fade-out', 'visible', 'animating');
+      void splash.offsetWidth;
+      splash.classList.add('visible', 'animating');
+      splash.focus();
+
+      clearTimeout(splashTimer);
+      splashTimer = setTimeout(() => {
+        finishSplashToLobby();
+      }, SPLASH_DURATION_MS);
+    }, 200);
+  }
+
+  function finishSplashToLobby() {
+    const splash = $('splash-screen');
+    if (splash.classList.contains('hidden')) return;
+
+    clearTimeout(splashTimer);
+    splashTimer = null;
+    splash.classList.add('fade-out');
+
+    setTimeout(() => {
+      splash.classList.add('hidden');
+      splash.classList.remove('visible', 'animating', 'fade-out');
+      isTransitioning = false;
+      renderLobbySelectors();
+      showScreen('lobby');
+    }, 340);
+  }
+
+  function confirmLobbyToWorkbench() {
+    if (isTransitioning) return;
+    isTransitioning = true;
+    saveTeamPrefs();
+    updateTopbarTeamSummary();
+
+    const trans = $('lobbyTransition');
+    trans.classList.remove('hidden');
+    void trans.offsetWidth;
+    trans.classList.add('visible');
+
+    setTimeout(() => {
+      showScreen('workbench');
+      trans.classList.remove('visible');
+      setTimeout(() => {
+        trans.classList.add('hidden');
+        isTransitioning = false;
+      }, 220);
+    }, LOBBY_TRANSITION_MS);
+  }
+
+  /* ---------- Lobby (Etapa 3) ---------- */
+  function renderLobbySelectors() {
+    const concGrid = $('lobbyConciliadorGrid');
+    const juizGrid = $('lobbyJuizGrid');
+
+    concGrid.innerHTML = D.CONCILIADORES.map(c => {
+      const selected = c.id === state.conciliadorId;
+      const titulo = c.rotulo || c.nome;
+      const meta = c.titular ? 'Conciliador(a) Judicial • Sem supervisão' : 'Conciliador(a) em Formação';
+      return `
+        <button type="button" class="choice-card ${selected ? 'selected' : ''}" data-lobby-conc="${c.id}" role="radio" aria-checked="${selected}">
+          <span class="choice-title">${U.escapeHtml(titulo)}</span>
+          <span class="choice-meta">${meta}</span>
+        </button>
+      `;
+    }).join('');
+
+    juizGrid.innerHTML = D.JUIZES.map(j => {
+      const selected = j.id === state.juizId;
+      const cargo = j.genero === 'M' ? 'MM. Juiz' : 'MMª Juíza';
+      return `
+        <button type="button" class="choice-card ${selected ? 'selected' : ''}" data-lobby-juiz="${j.id}" role="radio" aria-checked="${selected}">
+          <span class="choice-title">${U.escapeHtml(j.nome)}</span>
+          <span class="choice-meta">${cargo}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function updateTopbarTeamSummary() {
+    const conc = D.CONCILIADORES.find(c => c.id === state.conciliadorId) || D.CONCILIADORES[0];
+    const juiz = D.JUIZES.find(j => j.id === state.juizId) || D.JUIZES[0];
+    $('activeTeamSummary').textContent = `${conc.curto} • ${juiz.curto}`;
+  }
+
+  /* ---------- População Inicial dos Selects da Bancada ---------- */
+  function populateStaticSelects() {
+    const manhaOpts = D.HORARIOS_MANHA.map(h => `<option value="${h}">${h}</option>`).join('');
+    const tardeOpts = D.HORARIOS_TARDE.map(h => `<option value="${h}">${h}</option>`).join('');
+    $('selHorario').innerHTML = `
+      <optgroup label="Manhã (08:30 às 11:00)">${manhaOpts}</optgroup>
+      <optgroup label="Tarde (14:00 às 17:00)">${tardeOpts}</optgroup>
+    `;
+
+    const prepOpts = D.PREPOSTOS_OFICIAIS.map(p => `<option value="${p.id}">${U.escapeHtml(p.nome)}</option>`).join('');
+    $('ativoPrepostoOficial').innerHTML = prepOpts;
+    $('passivoPrepostoOficial').innerHTML = prepOpts;
+
+    $('ativoAusenciaMotivo').innerHTML = D.AUSENCIA_ATIVO_OPCOES
+      .map(o => `<option value="${o.id}">${U.escapeHtml(o.label)}</option>`).join('');
+    $('passivoAusenciaMotivo').innerHTML = D.AUSENCIA_PASSIVO_OPCOES
+      .map(o => `<option value="${o.id}">${U.escapeHtml(o.label)}</option>`).join('');
+
+    $('selModelo').innerHTML = D.MODELOS_DESFECHO
+      .map(m => `<option value="${m.id}">${U.escapeHtml(m.titulo)}</option>`).join('');
+
+    $('modalSelConciliador').innerHTML = D.CONCILIADORES
+      .map(c => `<option value="${c.id}">${U.escapeHtml(c.rotulo ? `${c.rotulo} (${c.nome})` : c.nome)}</option>`).join('');
+    $('modalSelJuiz').innerHTML = D.JUIZES
+      .map(j => `<option value="${j.id}">${U.escapeHtml(j.nome)} (${j.genero === 'M' ? 'MM. Juiz' : 'MMª Juíza'})</option>`).join('');
+  }
+
+  /* ---------- Gestão de Múltiplos Polos Ativos e Passivos ---------- */
+  function addParty(prefix) {
+    const isPassivo = prefix === 'passivo';
+    const list = isPassivo ? state.passivos : state.ativos;
+    list.push(createDefaultParty(isPassivo));
+    if (isPassivo) state.activePassivoIdx = list.length - 1;
+    else state.activeAtivoIdx = list.length - 1;
+
+    renderEntradaModoUI();
+    renderPartyUI(prefix);
+    saveDraftToSession();
+  }
+
+  function removeParty(prefix, idx) {
+    const isPassivo = prefix === 'passivo';
+    const list = isPassivo ? state.passivos : state.ativos;
+    if (list.length <= 1) return;
+    list.splice(idx, 1);
+    const idxKey = isPassivo ? 'activePassivoIdx' : 'activeAtivoIdx';
+    if (state[idxKey] >= list.length) state[idxKey] = list.length - 1;
+
+    state.modeloManual = false;
+    syncModelIfAutomatic();
+    renderEntradaModoUI();
+    renderPartyUI(prefix);
+    saveDraftToSession();
+  }
+
+  function renderPartyTabs(prefix) {
+    const isPassivo = prefix === 'passivo';
+    const list = isPassivo ? state.passivos : state.ativos;
+    const activeIdx = isPassivo ? state.activePassivoIdx : state.activeAtivoIdx;
+    const baseLabel = isPassivo ? 'Passivo' : 'Ativo';
+    const bar = $(isPassivo ? 'passivoTabsBar' : 'ativoTabsBar');
+
+    const tabsHtml = list.map((p, i) => {
+      const isActive = i === activeIdx;
+      const snippet = String(p.nome || '').trim();
+      const label = snippet
+        ? (snippet.length > 20 ? snippet.slice(0, 20) + '…' : snippet)
+        : `${baseLabel} ${i + 1}`;
+      const canRemove = list.length > 1;
+      return `
+        <div class="party-tab ${isActive ? 'active' : ''}" data-select-party="${prefix}" data-idx="${i}" role="button" tabindex="0">
+          <span class="party-tab-dot ${p.presente ? '' : 'ausente'}" aria-hidden="true"></span>
+          <span class="party-tab-text">${i + 1}. ${U.escapeHtml(label)}</span>
+          ${canRemove ? `<button type="button" class="party-tab-remove" data-remove-party="${prefix}" data-idx="${i}" title="Remover ${baseLabel} ${i + 1}" aria-label="Remover">✕</button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    bar.innerHTML = tabsHtml + `
+      <button type="button" class="btn-add-mini" data-add-party="${prefix}">+ Adicionar Polo ${baseLabel}</button>
+    `;
+  }
+
+  /* ---------- Sincronização Automática do Modelo (Passo 4) ---------- */
+  function computeRecommendedModel() {
+    const allAtivosAusentesInjust = state.ativos.every(a => !a.presente && a.ausenciaMotivo === 'injustificada');
+    if (allAtivosAusentesInjust) {
+      return 'extincao_art51';
+    }
+
+    const algumPassivoPresente = state.passivos.some(p => p.presente);
+    if (!algumPassivoPresente) {
+      if (state.passivos.some(p => p.ausenciaMotivo === 'revelia')) return 'revelia_art20';
+      if (state.passivos.some(p => p.ausenciaMotivo === 'sem_retorno')) return 'consulta_secretaria';
+      if (state.passivos.some(p => p.ausenciaMotivo === 'obito')) return 'obito';
+      if (state.passivos.some(p => p.ausenciaMotivo === 'empresa_baixada')) return 'empresa_baixada';
+      if (state.passivos.some(p => p.ausenciaMotivo === 'mandado_negativo')) return 'redesignacao_novo_endereco';
+      if (state.passivos.some(p => p.ausenciaMotivo === 'peticionou')) return 'redesignacao_novo_endereco';
+    }
+
+    if (state.ativos.every(a => !a.presente && a.ausenciaMotivo === 'peticionou')) {
+      return 'redesignacao_novo_endereco';
+    }
+
+    return state.fase === 'execucao' ? 'acordo_execucao' : 'acordo_conhecimento';
+  }
+
+  function syncModelIfAutomatic() {
+    if (!state.modeloManual) {
+      const rec = computeRecommendedModel();
+      state.modelo = rec;
+      const firstCert = (state.passivos.find(p => p.ausenciaCertId) || {}).ausenciaCertId || '';
+      const firstPet = (state.ativos.find(a => a.ausenciaPetId) || {}).ausenciaPetId || '';
+      if (rec === 'revelia_art20' && firstCert && !state.variaveis.reveliaCertId) {
+        state.variaveis.reveliaCertId = firstCert;
+      }
+      if (rec === 'obito' && firstCert && !state.variaveis.obitoCertId) {
+        state.variaveis.obitoCertId = firstCert;
+      }
+      if (rec === 'empresa_baixada' && firstCert && !state.variaveis.baixadaCertId) {
+        state.variaveis.baixadaCertId = firstCert;
+      }
+      if (rec === 'redesignacao_novo_endereco' && firstPet && !state.variaveis.redesigPetId) {
+        state.variaveis.redesigPetId = firstPet;
+      }
+    }
+  }
+
+  /* ---------- Renderização dos Passos & Sincronia UI <-> State ---------- */
+  function setStep(stepNum) {
+    const n = Math.max(1, Math.min(4, parseInt(stepNum, 10) || 1));
+    state.step = n;
+
+    document.querySelectorAll('.step-panel').forEach(panel => {
+      panel.classList.toggle('hidden', Number(panel.dataset.stepPanel) !== n);
+    });
+
+    document.querySelectorAll('.step-pill').forEach(pill => {
+      const pNum = Number(pill.dataset.step);
+      pill.classList.toggle('active', pNum === n);
+      pill.classList.toggle('completed', pNum < n);
+      pill.setAttribute('aria-selected', pNum === n ? 'true' : 'false');
+    });
+
+    $('stepperProgressFill').style.width = `${n * 25}%`;
+    $('btnStepPrev').disabled = n === 1;
+    $('btnStepNext').classList.toggle('hidden', n === 4);
+    $('btnGerarTermo').classList.toggle('hidden', n !== 4);
+
+    if (n === 1) renderEntradaModoUI();
+    if (n === 2) renderPartyUI('ativo');
+    if (n === 3) renderPartyUI('passivo');
+    if (n === 4) {
+      syncModelIfAutomatic();
+      renderStep4UI();
+    }
+
+    const body = document.querySelector('.stepper-body');
+    if (body) body.scrollTop = 0;
+
+    saveDraftToSession();
+  }
+
+  function updateHorarioHint() {
+    const r = U.getSlotTimeRange(state.horario);
+    $('horarioRangeHint').textContent = `${r.inicial} às ${r.final} (intervalo de 15 min)`;
+  }
+
+  function updateFaseLabels() {
+    const isExec = state.fase === 'execucao';
+    document.querySelectorAll('[data-fase]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.fase === state.fase);
+    });
+    $('faseHint').textContent = isExec ? 'Exequente / Executada' : 'Requerente / Requerida';
+    $('manualAtivoNomeLabel').textContent = isExec ? 'Polo Ativo (Exequente)' : 'Polo Ativo (Requerente)';
+    $('manualPassivoNomeLabel').textContent = isExec ? 'Polo Passivo (Executada)' : 'Polo Passivo (Requerida)';
+    $('step2Title').textContent = isExec
+      ? 'Passo 2 — Polo Ativo (Exequente)'
+      : 'Passo 2 — Polo Ativo (Autor / Requerente)';
+    $('step3Title').textContent = isExec
+      ? 'Passo 3 — Polo Passivo (Executado/a) & Ouvinte'
+      : 'Passo 3 — Polo Passivo (Réu / Requerida) & Ouvinte';
+  }
+
+  function renderManualList(prefix) {
+    const isPassivo = prefix === 'passivo';
+    const list = isPassivo ? state.passivos : state.ativos;
+    const container = $(isPassivo ? 'manualPassivosList' : 'manualAtivosList');
+    const canRemove = list.length > 1;
+
+    container.innerHTML = list.map((p, idx) => `
+      <div class="manual-party-row">
+        <input
+          type="text"
+          class="control"
+          data-manual-nome="${prefix}"
+          data-idx="${idx}"
+          value="${U.escapeHtml(p.nome || '')}"
+          placeholder="Nome / Razão Social (${idx + 1})"
+        />
+        <input
+          type="text"
+          class="control"
+          data-manual-doc="${prefix}"
+          data-idx="${idx}"
+          value="${U.escapeHtml(p.doc || '')}"
+          placeholder="CPF ou CNPJ"
+        />
+        ${canRemove ? `<button type="button" class="btn-row-remove" data-manual-remove="${prefix}" data-idx="${idx}" title="Remover" aria-label="Remover">✕</button>` : '<span></span>'}
+      </div>
+    `).join('');
+  }
+
+  function renderEntradaModoUI() {
+    const modo = state.entradaModo === 'manual' ? 'manual' : 'pje';
+    document.querySelectorAll('[data-entrada-modo]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.entradaModo === modo);
+    });
+    $('entradaPjeBox').classList.toggle('hidden', modo !== 'pje');
+    $('entradaManualBox').classList.toggle('hidden', modo !== 'manual');
+    renderManualList('ativo');
+    renderManualList('passivo');
+  }
+
+  function renderPartyUI(prefix) {
+    const isPassivo = prefix === 'passivo';
+    const p = getActiveParty(prefix);
+
+    renderPartyTabs(prefix);
+
+    $(`${prefix}Nome`).value = p.nome || '';
+    $(`${prefix}Doc`).value = p.doc || '';
+
+    document.querySelectorAll(`[data-${prefix}-gen]`).forEach(b => {
+      b.classList.toggle('active', b.dataset[`${prefix}Gen`] === p.genero);
+    });
+
+    document.querySelectorAll(`[data-${prefix}-presenca]`).forEach(b => {
+      b.classList.toggle('active', b.dataset[`${prefix}Presenca`] === (p.presente ? 'presente' : 'ausente'));
+    });
+
+    $(`${prefix}PresenteBox`).classList.toggle('hidden', !p.presente);
+    $(`${prefix}AusenteBox`).classList.toggle('hidden', p.presente);
+
+    // Preposto
+    document.querySelectorAll(`[data-${prefix}-preposto]`).forEach(b => {
+      b.classList.toggle('active', b.dataset[`${prefix}Preposto`] === p.prepostoTipo);
+    });
+    $(`${prefix}PrepostoOficialWrap`).classList.toggle('hidden', p.prepostoTipo !== 'oficial');
+    $(`${prefix}PrepostoAvulsoWrap`).classList.toggle('hidden', p.prepostoTipo !== 'avulso');
+    $(`${prefix}CartaWrap`).classList.toggle('hidden', p.prepostoTipo === 'nao');
+
+    $(`${prefix}PrepostoOficial`).value = p.prepostoOficialId || D.PREPOSTOS_OFICIAIS[0].id;
+    const foundOf = D.PREPOSTOS_OFICIAIS.find(item => item.id === $(`${prefix}PrepostoOficial`).value);
+    $(`${prefix}PrepostoOficialCpf`).textContent = foundOf ? `CPF automático: ${foundOf.cpf}` : '';
+
+    $(`${prefix}PrepostoNome`).value = p.prepostoNome || '';
+    $(`${prefix}PrepostoCpf`).value = p.prepostoCpf || '';
+    document.querySelectorAll(`[data-${prefix}-prepgen]`).forEach(b => {
+      b.classList.toggle('active', b.dataset[`${prefix}Prepgen`] === p.prepostoGenero);
+    });
+
+    // Carta de preposição
+    document.querySelectorAll(`[data-${prefix}-carta]`).forEach(b => {
+      b.classList.toggle('active', b.dataset[`${prefix}Carta`] === p.cartaTipo);
+    });
+    $(`${prefix}CartaIdWrap`).classList.toggle('hidden', p.cartaTipo !== 'juntada');
+    $(`${prefix}CartaPrazoWrap`).classList.toggle('hidden', p.cartaTipo !== 'prazo');
+    $(`${prefix}CartaId`).value = p.cartaId || '';
+    $(`${prefix}CartaPrazoDias`).value = p.cartaPrazoDias || 5;
+
+    // Advogado toggle
+    document.querySelectorAll(`[data-${prefix}-adv]`).forEach(b => {
+      b.classList.toggle('active', b.dataset[`${prefix}Adv`] === (p.temAdv ? 'sim' : 'nao'));
+    });
+
+    // Ausência
+    $(`${prefix}AusenciaMotivo`).value = p.ausenciaMotivo;
+
+    let showAdvFields = false;
+    if (!isPassivo) {
+      $('ativoAusenciaInjustWrap').classList.toggle('hidden', p.ausenciaMotivo !== 'injustificada');
+      $('ativoAusenciaPetWrap').classList.toggle('hidden', p.ausenciaMotivo !== 'peticionou');
+      $('ativoAusenciaIntimacaoId').value = p.ausenciaIntimacaoId || '';
+      $('ativoAusenciaPetId').value = p.ausenciaPetId || '';
+      $('ativoAusenciaPetPedido').value = p.ausenciaPetPedido || '';
+
+      showAdvFields = (p.presente && p.temAdv)
+        || (!p.presente && (p.ausenciaMotivo === 'so_advogado' || (p.ausenciaMotivo === 'peticionou' && (p.temAdv || p.advNome))));
+      $('ativoAdvTitle').textContent = (!p.presente && p.ausenciaMotivo === 'so_advogado')
+        ? 'Advogado(a) Presente na Sessão — Polo Ativo'
+        : 'Dados do(a) Advogado(a) — Polo Ativo';
+    } else {
+      const m = p.ausenciaMotivo;
+      const showCert = ['mandado_negativo', 'revelia', 'obito', 'empresa_baixada'].includes(m);
+      const showPet = m === 'peticionou';
+      $('passivoAusenciaCertWrap').classList.toggle('hidden', !showCert);
+      $('passivoAusenciaPetWrap').classList.toggle('hidden', !showPet);
+
+      const certLabels = {
+        mandado_negativo: 'ID da Certidão / AR negativo (opcional)',
+        revelia: 'ID da Certidão de citação positiva (opcional)',
+        obito: 'ID da Certidão / Documento de óbito (opcional)',
+        empresa_baixada: 'ID da Certidão / Comprovante de baixa (opcional)'
+      };
+      $('passivoAusenciaCertLabel').textContent = certLabels[m] || 'ID do Documento';
+      $('passivoAusenciaCertId').value = p.ausenciaCertId || '';
+      $('passivoAusenciaPetId').value = p.ausenciaPetId || '';
+      $('passivoAusenciaPetPedido').value = p.ausenciaPetPedido || '';
+
+      showAdvFields = (p.presente && p.temAdv)
+        || (!p.presente && m === 'peticionou' && (p.temAdv || p.advNome));
+    }
+
+    $(`${prefix}AdvFieldsWrap`).classList.toggle('hidden', !showAdvFields);
+    $(`${prefix}AdvNome`).value = p.advNome || '';
+    $(`${prefix}AdvOab`).value = p.advOab || '';
+    $(`${prefix}AdvProcId`).value = p.advProcId || '';
+    document.querySelectorAll(`[data-${prefix}-advgen]`).forEach(b => {
+      b.classList.toggle('active', b.dataset[`${prefix}Advgen`] === p.advGenero);
+    });
+  }
+
+  function renderOuvinteUI() {
+    $('ouvinteToggle').checked = Boolean(state.ouvinte.ativo);
+    $('ouvinteInputWrap').classList.toggle('hidden', !state.ouvinte.ativo);
+    $('ouvinteNomes').value = state.ouvinte.nomes || '';
+  }
+
+  /* ---------- Renderização Dinâmica do Passo 4 (Apenas Campos Variáveis do Modelo) ---------- */
+  function renderStep4UI() {
+    $('selModelo').value = state.modelo;
+    const modObj = D.MODELOS_DESFECHO.find(m => m.id === state.modelo) || D.MODELOS_DESFECHO[0];
+    $('modeloSubtituloHint').textContent = modObj.subtitulo;
+    $('modeloAutoHint').textContent = state.modeloManual ? 'Seleção manual' : 'Sincronizado automaticamente';
+
+    const v = state.variaveis;
+    const firstCert = (state.passivos.find(p => p.ausenciaCertId) || {}).ausenciaCertId || '';
+    const wrap = $('modeloVariaveisWrap');
+    let html = '';
+
+    if (state.modelo === 'acordo_conhecimento' || state.modelo === 'acordo_execucao') {
+      const isParcelado = v.acordoParcelamento !== 'unica';
+      html = `
+        <div class="card-section">
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varAcordoTotal">Valor Total do Acordo (R$)</label>
+              <input type="text" id="varAcordoTotal" class="control" data-var="acordoValorTotal" value="${U.escapeHtml(v.acordoValorTotal)}" placeholder="Ex.: 2.500,00" />
+            </div>
+            <div class="field">
+              <label>Parcelamento</label>
+              <div class="segmented" role="group">
+                <button type="button" class="seg-btn ${!isParcelado ? 'active' : ''}" data-var-seg="acordoParcelamento" data-val="unica">Parcela única</button>
+                <button type="button" class="seg-btn ${isParcelado ? 'active' : ''}" data-var-seg="acordoParcelamento" data-val="parcelado">Parcelado</button>
+              </div>
+            </div>
+          </div>
+
+          ${isParcelado ? `
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varAcordoQtd">Quantidade de Parcelas</label>
+              <input type="number" id="varAcordoQtd" class="control" min="2" max="120" data-var="acordoQtdParcelas" value="${U.escapeHtml(v.acordoQtdParcelas)}" />
+            </div>
+            <div class="field">
+              <label for="varAcordoValParc">Valor de cada Parcela (R$)</label>
+              <input type="text" id="varAcordoValParc" class="control" data-var="acordoValorParcela" value="${U.escapeHtml(v.acordoValorParcela)}" placeholder="Auto ou digite..." />
+            </div>
+          </div>` : ''}
+
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varAcordoData1">${isParcelado ? 'Vencimento da 1ª Parcela' : 'Data de Vencimento'}</label>
+              <input type="date" id="varAcordoData1" class="control" data-var="acordoDataPrimeira" value="${U.escapeHtml(v.acordoDataPrimeira)}" />
+            </div>
+            ${isParcelado ? `
+            <div class="field">
+              <label for="varAcordoDia">Dia das demais parcelas</label>
+              <input type="number" id="varAcordoDia" class="control" min="1" max="31" data-var="acordoDiaDemais" value="${U.escapeHtml(v.acordoDiaDemais)}" placeholder="Ex.: 10" />
+            </div>` : `
+            <div class="field">
+              <label for="varAcordoForma">Forma de Pagamento</label>
+              <select id="varAcordoForma" class="control" data-var="acordoFormaPagamento">
+                <option value="pix" ${v.acordoFormaPagamento === 'pix' ? 'selected' : ''}>PIX</option>
+                <option value="boleto" ${v.acordoFormaPagamento === 'boleto' ? 'selected' : ''}>Boleto bancário</option>
+                <option value="transferencia" ${v.acordoFormaPagamento === 'transferencia' ? 'selected' : ''}>Transferência bancária</option>
+                <option value="direto" ${v.acordoFormaPagamento === 'direto' ? 'selected' : ''}>Pagamento direto</option>
+              </select>
+            </div>`}
+          </div>
+
+          ${isParcelado ? `
+          <div class="field">
+            <label for="varAcordoForma">Forma de Pagamento</label>
+            <select id="varAcordoForma" class="control" data-var="acordoFormaPagamento">
+              <option value="pix" ${v.acordoFormaPagamento === 'pix' ? 'selected' : ''}>PIX</option>
+              <option value="boleto" ${v.acordoFormaPagamento === 'boleto' ? 'selected' : ''}>Boleto bancário</option>
+              <option value="transferencia" ${v.acordoFormaPagamento === 'transferencia' ? 'selected' : ''}>Transferência bancária</option>
+              <option value="direto" ${v.acordoFormaPagamento === 'direto' ? 'selected' : ''}>Pagamento direto</option>
+            </select>
+          </div>` : ''}
+
+          ${v.acordoFormaPagamento === 'pix' ? `
+          <div class="field">
+            <label for="varAcordoPix">Chave PIX (opcional)</label>
+            <input type="text" id="varAcordoPix" class="control" data-var="acordoPixChave" value="${U.escapeHtml(v.acordoPixChave)}" placeholder="CNPJ, CPF, e-mail, telefone ou chave aleatória" />
+          </div>` : ''}
+
+          ${v.acordoFormaPagamento === 'transferencia' ? `
+          <div class="field">
+            <label for="varAcordoBanc">Dados Bancários (opcional)</label>
+            <input type="text" id="varAcordoBanc" class="control" data-var="acordoDadosBancarios" value="${U.escapeHtml(v.acordoDadosBancarios)}" placeholder="Banco, agência e conta" />
+          </div>` : ''}
+
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varAcordoMulta">Multa por descumprimento (%)</label>
+              <input type="number" id="varAcordoMulta" class="control" min="1" max="50" data-var="acordoMulta" value="${U.escapeHtml(v.acordoMulta || '10')}" />
+            </div>
+            <div class="field">
+              <label for="varAcordoAtraso">Atraso de parcela (dias)</label>
+              <input type="number" id="varAcordoAtraso" class="control" min="1" max="30" data-var="acordoAtrasoDias" value="${U.escapeHtml(v.acordoAtrasoDias || '5')}" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="varAcordoObs">Cláusula adicional (opcional)</label>
+            <input type="text" id="varAcordoObs" class="control" data-var="acordoObservacao" value="${U.escapeHtml(v.acordoObservacao)}" placeholder="Ex.: Envio do comprovante pelo WhatsApp do advogado..." />
+          </div>
+        </div>
+      `;
+    } else if (state.modelo === 'redesignacao_novo_endereco') {
+      const isPrazo = v.redesigTipo === 'prazo_endereco';
+      html = `
+        <div class="card-section">
+          <div class="field">
+            <label>Modalidade da Redesignação</label>
+            <div class="segmented" role="group">
+              <button type="button" class="seg-btn ${!isPrazo ? 'active' : ''}" data-var-seg="redesigTipo" data-val="endereco_informado">Novo endereço informado</button>
+              <button type="button" class="seg-btn ${isPrazo ? 'active' : ''}" data-var-seg="redesigTipo" data-val="prazo_endereco">Conceder prazo p/ indicar</button>
+            </div>
+          </div>
+
+          ${!isPrazo ? `
+          <div class="field">
+            <label for="varRedesigEnd">Novo Endereço (opcional)</label>
+            <input type="text" id="varRedesigEnd" class="control" data-var="redesigEndereco" value="${U.escapeHtml(v.redesigEndereco)}" placeholder="Ex.: Av. Alagoas, 541, Pacoval, Macapá/AP" />
+          </div>
+          <div class="field">
+            <label for="varRedesigPetId">ID da Petição com endereço (opcional)</label>
+            <input type="text" id="varRedesigPetId" class="control" data-var="redesigPetId" value="${U.escapeHtml(v.redesigPetId)}" placeholder="Ex.: 32908910" />
+          </div>` : `
+          <div class="field">
+            <label for="varRedesigPrazo">Prazo concedido (dias)</label>
+            <input type="number" id="varRedesigPrazo" class="control" min="1" max="30" data-var="redesigPrazoDias" value="${U.escapeHtml(v.redesigPrazoDias || '5')}" />
+          </div>`}
+        </div>
+      `;
+    } else if (state.modelo === 'revelia_art20') {
+      const comProvas = v.reveliaProvas === 'com_provas';
+      html = `
+        <div class="card-section">
+          <div class="field">
+            <label>Produção de Provas</label>
+            <div class="segmented" role="group">
+              <button type="button" class="seg-btn ${!comProvas ? 'active' : ''}" data-var-seg="reveliaProvas" data-val="sem_provas">Sem provas (Conclusos p/ sentença)</button>
+              <button type="button" class="seg-btn ${comProvas ? 'active' : ''}" data-var-seg="reveliaProvas" data-val="com_provas">Com provas (Devolver p/ AIJ)</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="varRevCertId">ID da Certidão de citação positiva (opcional)</label>
+            <input type="text" id="varRevCertId" class="control" data-var="reveliaCertId" value="${U.escapeHtml(v.reveliaCertId || firstCert)}" placeholder="Ex.: 32829942" />
+          </div>
+        </div>
+      `;
+    } else if (state.modelo === 'consulta_secretaria') {
+      const isPrec = v.consultaTipo === 'precatoria';
+      html = `
+        <div class="card-section">
+          <div class="field">
+            <label>Objeto da Consulta à Secretaria</label>
+            <div class="segmented" role="group">
+              <button type="button" class="seg-btn ${!isPrec ? 'active' : ''}" data-var-seg="consultaTipo" data-val="mandado">Mandado pendente</button>
+              <button type="button" class="seg-btn ${isPrec ? 'active' : ''}" data-var-seg="consultaTipo" data-val="precatoria">Carta Precatória</button>
+            </div>
+          </div>
+          ${isPrec ? `
+          <div class="field">
+            <label for="varPrecId">ID da Carta Precatória (opcional)</label>
+            <input type="text" id="varPrecId" class="control" data-var="consultaPrecatoriaId" value="${U.escapeHtml(v.consultaPrecatoriaId)}" placeholder="Ex.: 32701122" />
+          </div>` : ''}
+        </div>
+      `;
+    } else if (state.modelo === 'indeferimento_pesquisa_eleusa') {
+      html = `
+        <div class="card-section">
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varPesqPrazo">Prazo concedido (dias)</label>
+              <input type="number" id="varPesqPrazo" class="control" min="5" max="30" data-var="pesquisaPrazoDias" value="${U.escapeHtml(v.pesquisaPrazoDias || '15')}" />
+              <span class="field-hint">Padrão Dra. Eleusa: 15 dias (Res. 001/96 CSJE/TJAP)</span>
+            </div>
+            <div class="field">
+              <label for="varPesqSis">Sistemas mencionados (opcional)</label>
+              <input type="text" id="varPesqSis" class="control" data-var="pesquisaSistemas" value="${U.escapeHtml(v.pesquisaSistemas)}" placeholder="Ex.: SISBAJUD / INFOJUD" />
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (state.modelo === 'extincao_art51') {
+      html = `
+        <div class="card-section">
+          <div class="field">
+            <label for="varExtCustas">Custas Processuais</label>
+            <select id="varExtCustas" class="control" data-var="extincaoCustas">
+              <option value="se_aplicavel" ${v.extincaoCustas === 'se_aplicavel' ? 'selected' : ''}>Condenação nas custas, se aplicável (padrão)</option>
+              <option value="sem_custas" ${v.extincaoCustas === 'sem_custas' ? 'selected' : ''}>Sem condenação em custas</option>
+              <option value="com_custas" ${v.extincaoCustas === 'com_custas' ? 'selected' : ''}>Com condenação em custas</option>
+            </select>
+          </div>
+        </div>
+      `;
+    } else if (state.modelo === 'obito') {
+      html = `
+        <div class="card-section">
+          <div class="field">
+            <label for="varObitoAcao">Encaminhamento Judicial</label>
+            <select id="varObitoAcao" class="control" data-var="obitoAcao">
+              <option value="suspensao_15" ${v.obitoAcao === 'suspensao_15' ? 'selected' : ''}>Suspensão + intimação da autora (15 dias)</option>
+              <option value="vara_origem" ${v.obitoAcao === 'vara_origem' ? 'selected' : ''}>Devolver à Vara de origem para deliberação</option>
+              <option value="extincao_obito" ${v.obitoAcao === 'extincao_obito' ? 'selected' : ''}>Sentença de extinção (art. 51, Lei 9.099/95)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="varObitoId">ID da Certidão / Documento de Óbito (opcional)</label>
+            <input type="text" id="varObitoId" class="control" data-var="obitoCertId" value="${U.escapeHtml(v.obitoCertId || firstCert)}" placeholder="Ex.: 32904411" />
+          </div>
+        </div>
+      `;
+    } else if (state.modelo === 'empresa_baixada') {
+      html = `
+        <div class="card-section">
+          <div class="field">
+            <label for="varBaixadaAcao">Encaminhamento Judicial</label>
+            <select id="varBaixadaAcao" class="control" data-var="baixadaAcao">
+              <option value="manifestacao_5" ${v.baixadaAcao === 'manifestacao_5' ? 'selected' : ''}>Intimação da autora para manifestação (05 dias)</option>
+              <option value="manifestacao_15" ${v.baixadaAcao === 'manifestacao_15' ? 'selected' : ''}>Intimação da autora para manifestação (15 dias)</option>
+              <option value="vara_origem" ${v.baixadaAcao === 'vara_origem' ? 'selected' : ''}>Devolver à Vara de origem para análise</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="varBaixadaId">ID da Certidão / Consulta de Baixa (opcional)</label>
+            <input type="text" id="varBaixadaId" class="control" data-var="baixadaCertId" value="${U.escapeHtml(v.baixadaCertId || firstCert)}" placeholder="Ex.: 32905522" />
+          </div>
+        </div>
+      `;
+    } else {
+      html = `
+        <div class="card-section">
+          <div class="field">
+            <label for="varInfObs">Observação / Requerimento adicional (opcional)</label>
+            <input type="text" id="varInfObs" class="control" data-var="infrutiferaObs" value="${U.escapeHtml(v.infrutiferaObs)}" placeholder="Ex.: A parte requerida informou que apresentará contestação." />
+          </div>
+        </div>
+      `;
+    }
+
+    wrap.innerHTML = html;
+    bindDynamicVariableEvents();
+  }
+
+  function bindDynamicVariableEvents() {
+    const wrap = $('modeloVariaveisWrap');
+
+    wrap.querySelectorAll('[data-var]').forEach(el => {
+      const key = el.dataset.var;
+      const evtName = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
+      el.addEventListener(evtName, () => {
+        state.variaveis[key] = el.value;
+
+        if ((key === 'acordoValorTotal' || key === 'acordoQtdParcelas') && state.variaveis.acordoParcelamento === 'parcelado') {
+          const total = U.parseBRL(state.variaveis.acordoValorTotal);
+          const qtd = parseInt(state.variaveis.acordoQtdParcelas, 10);
+          if (total !== null && qtd > 1) {
+            const parcVal = Math.round((total / qtd) * 100) / 100;
+            const formatted = parcVal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            state.variaveis.acordoValorParcela = formatted;
+            const parcEl = $('varAcordoValParc');
+            if (parcEl) parcEl.value = formatted;
+          }
+        }
+
+        if (key === 'acordoDataPrimeira' && el.value) {
+          const info = U.parseDateStringToInfo(el.value);
+          if (info) {
+            state.variaveis.acordoDiaDemais = String(info.dia);
+            const diaEl = $('varAcordoDia');
+            if (diaEl) diaEl.value = String(info.dia);
+          }
+        }
+
+        if (key === 'acordoFormaPagamento') {
+          renderStep4UI();
+        }
+
+        saveDraftToSession();
+      });
+    });
+
+    wrap.querySelectorAll('[data-var-seg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.varSeg;
+        state.variaveis[key] = btn.dataset.val;
+        renderStep4UI();
+        saveDraftToSession();
+      });
+    });
+  }
+
+  function renderAllWorkbenchUI() {
+    updateTopbarTeamSummary();
+    $('selHorario').value = state.horario;
+    updateHorarioHint();
+    updateFaseLabels();
+    renderEntradaModoUI();
+    $('pjeInput').value = state.pjeRaw || '';
+    renderPartyUI('ativo');
+    renderPartyUI('passivo');
+    renderOuvinteUI();
+    renderStep4UI();
+    setStep(state.step || 1);
+
+    if (state.termoHtml) {
+      renderOutputHtml(state.termoHtml);
+    } else {
+      clearOutputUI(false);
+    }
+  }
+
+  /* ---------- Extração do Espelho do PJe (Passo 1 — Suporta Múltiplos Polos) ---------- */
+  function mapExtractedParty(ext, isPassivo) {
+    const p = createDefaultParty(isPassivo);
+    if (ext.nome) p.nome = ext.nome;
+    if (ext.doc) p.doc = ext.doc;
+    p.genero = ext.genero || 'a';
+    if (ext.temAdv) {
+      p.temAdv = true;
+      p.advNome = ext.advNome || '';
+      p.advOab = ext.advOab || '';
+      p.advGenero = ext.advGenero || 'F';
+    }
+    if (!isPassivo && ext.peticaoId) {
+      p.ausenciaPetId = ext.peticaoId;
+    }
+    if (isPassivo && ext.isNaoCitado) {
+      p.presente = false;
+      p.ausenciaMotivo = 'mandado_negativo';
+      if (ext.certidaoId) p.ausenciaCertId = ext.certidaoId;
+    }
+    return p;
+  }
+
+  function handleExtractPje() {
+    const raw = $('pjeInput').value.trim();
+    state.pjeRaw = raw;
+    if (!raw) {
+      showToast('Cole o espelho do PJe ou use "Adicionar manualmente".', 'error');
+      $('pjeInput').focus();
+      return;
+    }
+
+    const parsed = U.extractPjeData(raw);
+    if (!parsed) {
+      showToast('Não foi possível identificar os dados no texto colado.', 'error');
+      return;
+    }
+
+    state.fase = parsed.fase;
+
+    if (parsed.ativos && parsed.ativos.length > 0) {
+      state.ativos = parsed.ativos.map(a => mapExtractedParty(a, false));
+      state.activeAtivoIdx = 0;
+    }
+    if (parsed.passivos && parsed.passivos.length > 0) {
+      state.passivos = parsed.passivos.map(p => mapExtractedParty(p, true));
+      state.activePassivoIdx = 0;
+    }
+
+    state.modeloManual = false;
+    syncModelIfAutomatic();
+    updateFaseLabels();
+    renderEntradaModoUI();
+    renderPartyUI('ativo');
+    renderPartyUI('passivo');
+    saveDraftToSession();
+
+    const resumo = [];
+    if (parsed.ativos && parsed.ativos.length) resumo.push(`${parsed.ativos.length} Polo(s) Ativo(s)`);
+    if (parsed.passivos && parsed.passivos.length) resumo.push(`${parsed.passivos.length} Polo(s) Passivo(s)`);
+    const temAlgumAdv = state.ativos.some(a => a.temAdv) || state.passivos.some(p => p.temAdv);
+    if (temAlgumAdv) resumo.push('Advogado/OAB');
+
+    $('pjeFeedback').textContent = resumo.length
+      ? `Extraído: ${resumo.join(' • ')}`
+      : 'Texto processado — confira nos passos seguintes.';
+
+    showToast('Dados puxados do PJe com sucesso.');
+  }
+
+  /* ---------- Geração, Prévia e Cópia Rica para PJe ---------- */
+  function getOutputPlainText() {
+    const outEl = $('termoOutput');
+    const paragraphs = Array.from(outEl.querySelectorAll('p'));
+    let raw = '';
+    if (paragraphs.length > 0) {
+      raw = paragraphs.map(p => (p.innerText || p.textContent || '').trim()).filter(Boolean).join('\n\n');
+    } else {
+      raw = (outEl.innerText || outEl.textContent || '').trim();
+    }
+    return U.stripMarkdownBold(raw);
+  }
+
+  function updateAuditStrip(plainText) {
+    const strip = $('outputAlertStrip');
+    const audit = M.auditGeneratedTerm(plainText);
+    if (audit.warnings.length > 0) {
+      strip.textContent = audit.warnings.join(' ');
+      strip.classList.toggle('error', audit.hasCritical);
+      strip.classList.remove('hidden');
+    } else {
+      strip.classList.add('hidden');
+      strip.classList.remove('error');
+      strip.textContent = '';
+    }
+  }
+
+  function renderOutputHtml(html) {
+    const emptyEl = $('outputEmptyState');
+    const outEl = $('termoOutput');
+    emptyEl.classList.add('hidden');
+    outEl.innerHTML = html;
+    outEl.classList.remove('hidden');
+    $('btnCopiarTermo').disabled = false;
+    updateAuditStrip(getOutputPlainText());
+  }
+
+  function clearOutputUI(persist) {
+    $('outputEmptyState').classList.remove('hidden');
+    $('termoOutput').classList.add('hidden');
+    $('termoOutput').innerHTML = '';
+    $('outputAlertStrip').classList.add('hidden');
+    $('btnCopiarTermo').disabled = true;
+    if (persist) {
+      state.termoHtml = '';
+      state.termoMarkdown = '';
+      saveDraftToSession();
+    }
+  }
+
+  function handleGenerateTermo() {
+    const result = M.generateTermFromState(state);
+    state.termoMarkdown = result.text;
+    state.termoHtml = result.html;
+    renderOutputHtml(result.html);
+    saveDraftToSession();
+    showToast('Termo de audiência gerado.');
+  }
+
+  async function handleCopyTermo() {
+    const plainText = getOutputPlainText();
+    if (!plainText) return;
+
+    if (/\bOCORR[EÊ]NCIAS?\b/i.test(plainText)) {
+      showToast('Bloqueado: remova a palavra proibida "ocorrências" antes de copiar.', 'error');
+      return;
+    }
+
+    const richHtml = `<div>${$('termoOutput').innerHTML.trim()}</div>`;
+
+    try {
+      if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
+        const htmlBlob = new Blob([richHtml], { type: 'text/html' });
+        const textBlob = new Blob([plainText], { type: 'text/plain' });
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob })
+        ]);
+        showToast('Termo copiado com negritos prontos para o PJe.');
+        return;
+      }
+      throw new Error('ClipboardItem unavailable');
+    } catch (_) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(plainText);
+          showToast('Termo copiado (texto simples).');
+          return;
+        }
+        throw new Error('fallback');
+      } catch (_) {
+        try {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = richHtml;
+          tmp.style.position = 'fixed';
+          tmp.style.left = '-9999px';
+          tmp.setAttribute('contenteditable', 'true');
+          document.body.appendChild(tmp);
+          const sel = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(tmp);
+          sel.removeAllRanges();
+          sel.addRange(range);
+          document.execCommand('copy');
+          sel.removeAllRanges();
+          tmp.remove();
+          showToast('Termo copiado para a área de transferência.');
+        } catch (_) {
+          showToast('Selecione o texto do termo e pressione Ctrl+C.', 'error');
+        }
+      }
+    }
+  }
+
+  function handleNewHearing() {
+    const concId = state.conciliadorId;
+    const juizId = state.juizId;
+    const horarioAtual = state.horario;
+
+    state = createDefaultState();
+    state.screen = 'workbench';
+    state.conciliadorId = concId;
+    state.juizId = juizId;
+    state.horario = horarioAtual;
+    $('pjeFeedback').textContent = '';
+
+    renderAllWorkbenchUI();
+    saveDraftToSession();
+    showToast('Nova audiência iniciada — campos limpos.');
+  }
+
+  /* ---------- Vinculação de Eventos ---------- */
+  function bindPartyEvents(prefix) {
+    const isPassivo = prefix === 'passivo';
+    const getParty = () => getActiveParty(prefix);
+    const tabsBar = $(isPassivo ? 'passivoTabsBar' : 'ativoTabsBar');
+
+    tabsBar.addEventListener('click', e => {
+      const remBtn = e.target.closest('[data-remove-party]');
+      if (remBtn) {
+        e.stopPropagation();
+        removeParty(remBtn.dataset.removeParty, Number(remBtn.dataset.idx));
+        return;
+      }
+      const addBtn = e.target.closest('[data-add-party]');
+      if (addBtn) {
+        addParty(addBtn.dataset.addParty);
+        return;
+      }
+      const selTab = e.target.closest('[data-select-party]');
+      if (selTab) {
+        const idx = Number(selTab.dataset.idx);
+        if (isPassivo) state.activePassivoIdx = idx;
+        else state.activeAtivoIdx = idx;
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      }
+    });
+
+    $(`${prefix}Nome`).addEventListener('input', e => {
+      getParty().nome = e.target.value;
+      renderPartyTabs(prefix);
+      saveDraftToSession();
+    });
+
+    $(`${prefix}Doc`).addEventListener('input', e => {
+      const masked = U.maskCpfOrCnpj(e.target.value);
+      e.target.value = masked;
+      getParty().doc = masked;
+      saveDraftToSession();
+    });
+
+    document.querySelectorAll(`[data-${prefix}-gen]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        getParty().genero = btn.dataset[`${prefix}Gen`];
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      });
+    });
+
+    document.querySelectorAll(`[data-${prefix}-presenca]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        getParty().presente = btn.dataset[`${prefix}Presenca`] === 'presente';
+        state.modeloManual = false;
+        syncModelIfAutomatic();
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      });
+    });
+
+    document.querySelectorAll(`[data-${prefix}-preposto]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        getParty().prepostoTipo = btn.dataset[`${prefix}Preposto`];
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      });
+    });
+
+    $(`${prefix}PrepostoOficial`).addEventListener('change', e => {
+      getParty().prepostoOficialId = e.target.value;
+      renderPartyUI(prefix);
+      saveDraftToSession();
+    });
+
+    $(`${prefix}PrepostoNome`).addEventListener('input', e => {
+      getParty().prepostoNome = e.target.value;
+      saveDraftToSession();
+    });
+
+    $(`${prefix}PrepostoCpf`).addEventListener('input', e => {
+      const masked = U.maskCPF(e.target.value);
+      e.target.value = masked;
+      getParty().prepostoCpf = masked;
+      saveDraftToSession();
+    });
+
+    document.querySelectorAll(`[data-${prefix}-prepgen]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        getParty().prepostoGenero = btn.dataset[`${prefix}Prepgen`];
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      });
+    });
+
+    document.querySelectorAll(`[data-${prefix}-carta]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        getParty().cartaTipo = btn.dataset[`${prefix}Carta`];
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      });
+    });
+
+    $(`${prefix}CartaId`).addEventListener('input', e => {
+      getParty().cartaId = e.target.value;
+      saveDraftToSession();
+    });
+
+    $(`${prefix}CartaPrazoDias`).addEventListener('input', e => {
+      getParty().cartaPrazoDias = e.target.value;
+      saveDraftToSession();
+    });
+
+    document.querySelectorAll(`[data-${prefix}-adv]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        getParty().temAdv = btn.dataset[`${prefix}Adv`] === 'sim';
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      });
+    });
+
+    $(`${prefix}AdvNome`).addEventListener('input', e => {
+      getParty().advNome = e.target.value;
+      saveDraftToSession();
+    });
+
+    $(`${prefix}AdvOab`).addEventListener('input', e => {
+      getParty().advOab = e.target.value;
+      saveDraftToSession();
+    });
+
+    $(`${prefix}AdvProcId`).addEventListener('input', e => {
+      getParty().advProcId = e.target.value;
+      saveDraftToSession();
+    });
+
+    document.querySelectorAll(`[data-${prefix}-advgen]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        getParty().advGenero = btn.dataset[`${prefix}Advgen`];
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      });
+    });
+
+    $(`${prefix}AusenciaMotivo`).addEventListener('change', e => {
+      getParty().ausenciaMotivo = e.target.value;
+      state.modeloManual = false;
+      syncModelIfAutomatic();
+      renderPartyUI(prefix);
+      saveDraftToSession();
+    });
+
+    if (!isPassivo) {
+      $('ativoAusenciaIntimacaoId').addEventListener('input', e => {
+        getParty().ausenciaIntimacaoId = e.target.value;
+        saveDraftToSession();
+      });
+      $('ativoAusenciaPetId').addEventListener('input', e => {
+        getParty().ausenciaPetId = e.target.value;
+        saveDraftToSession();
+      });
+      $('ativoAusenciaPetPedido').addEventListener('input', e => {
+        getParty().ausenciaPetPedido = e.target.value;
+        saveDraftToSession();
+      });
+    } else {
+      $('passivoAusenciaCertId').addEventListener('input', e => {
+        getParty().ausenciaCertId = e.target.value;
+        saveDraftToSession();
+      });
+      $('passivoAusenciaPetId').addEventListener('input', e => {
+        getParty().ausenciaPetId = e.target.value;
+        saveDraftToSession();
+      });
+      $('passivoAusenciaPetPedido').addEventListener('input', e => {
+        getParty().ausenciaPetPedido = e.target.value;
+        saveDraftToSession();
+      });
+    }
+  }
+
+  function bindEvents() {
+    ['btnThemeLanding', 'btnThemeLobby', 'btnThemeApp'].forEach(id => {
+      $(id).addEventListener('click', toggleTheme);
+    });
+
+    $('btnIniciarSessao').addEventListener('click', startSplashToLobby);
+    $('splash-screen').addEventListener('click', finishSplashToLobby);
+
+    document.addEventListener('keydown', e => {
+      const splash = $('splash-screen');
+      if (!splash.classList.contains('hidden')) {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          e.preventDefault();
+          finishSplashToLobby();
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (!$('teamModal').classList.contains('hidden')) {
+          $('teamModal').classList.add('hidden');
+          return;
+        }
+        if (!$('settingsModal').classList.contains('hidden')) {
+          $('settingsModal').classList.add('hidden');
+          return;
+        }
+      }
+
+      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        if (!$('landing-screen').classList.contains('hidden') && !isTransitioning) {
+          if (document.activeElement && document.activeElement.id === 'btnThemeLanding') return;
+          e.preventDefault();
+          startSplashToLobby();
+        }
+      }
+    });
+
+    // Lobby
+    $('btnLobbyVoltar').addEventListener('click', () => showScreen('landing'));
+
+    $('lobbyConciliadorGrid').addEventListener('click', e => {
+      const card = e.target.closest('[data-lobby-conc]');
+      if (!card) return;
+      state.conciliadorId = card.dataset.lobbyConc;
+      saveTeamPrefs();
+      saveDraftToSession();
+      renderLobbySelectors();
+    });
+
+    $('lobbyJuizGrid').addEventListener('click', e => {
+      const card = e.target.closest('[data-lobby-juiz]');
+      if (!card) return;
+      state.juizId = card.dataset.lobbyJuiz;
+      saveTeamPrefs();
+      saveDraftToSession();
+      renderLobbySelectors();
+    });
+
+    $('btnConfirmarLobby').addEventListener('click', confirmLobbyToWorkbench);
+
+    // Topbar e Modais
+    $('btnVoltarInicio').addEventListener('click', () => showScreen('landing'));
+
+    $('btnTrocarEquipe').addEventListener('click', () => {
+      $('modalSelConciliador').value = state.conciliadorId;
+      $('modalSelJuiz').value = state.juizId;
+      $('teamModal').classList.remove('hidden');
+    });
+
+    $('btnCloseTeamModal').addEventListener('click', () => $('teamModal').classList.add('hidden'));
+    $('btnCancelTeamModal').addEventListener('click', () => $('teamModal').classList.add('hidden'));
+    $('teamModal').addEventListener('click', e => {
+      if (e.target === $('teamModal')) $('teamModal').classList.add('hidden');
+    });
+    $('btnAbrirLobbyDeNovo').addEventListener('click', () => {
+      $('teamModal').classList.add('hidden');
+      renderLobbySelectors();
+      showScreen('lobby');
+    });
+    $('btnSaveTeamModal').addEventListener('click', () => {
+      state.conciliadorId = $('modalSelConciliador').value;
+      state.juizId = $('modalSelJuiz').value;
+      saveTeamPrefs();
+      saveDraftToSession();
+      updateTopbarTeamSummary();
+      $('teamModal').classList.add('hidden');
+      showToast('Equipe da sessão atualizada.');
+    });
+
+    $('btnOpenSettings').addEventListener('click', () => $('settingsModal').classList.remove('hidden'));
+    $('btnCloseSettings').addEventListener('click', () => $('settingsModal').classList.add('hidden'));
+    $('btnOkSettings').addEventListener('click', () => $('settingsModal').classList.add('hidden'));
+    $('settingsModal').addEventListener('click', e => {
+      if (e.target === $('settingsModal')) $('settingsModal').classList.add('hidden');
+    });
+    $('btnLimparRascunhoModal').addEventListener('click', () => {
+      clearDraftSession();
+      handleNewHearing();
+      $('settingsModal').classList.add('hidden');
+    });
+
+    // Stepper
+    document.querySelectorAll('.step-pill').forEach(pill => {
+      pill.addEventListener('click', () => setStep(Number(pill.dataset.step)));
+    });
+
+    $('btnStepPrev').addEventListener('click', () => setStep(state.step - 1));
+    $('btnStepNext').addEventListener('click', () => setStep(state.step + 1));
+    $('btnNovoTermo').addEventListener('click', handleNewHearing);
+    $('btnGerarTermo').addEventListener('click', handleGenerateTermo);
+
+    // Passo 1 — Horário, Fase, Entrada PJe / Manual com múltiplos polos
+    $('selHorario').addEventListener('change', e => {
+      state.horario = e.target.value;
+      updateHorarioHint();
+      saveDraftToSession();
+    });
+
+    document.querySelectorAll('[data-fase]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.fase = btn.dataset.fase;
+        state.modeloManual = false;
+        syncModelIfAutomatic();
+        updateFaseLabels();
+        saveDraftToSession();
+      });
+    });
+
+    document.querySelectorAll('[data-entrada-modo]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.entradaModo = btn.dataset.entradaModo;
+        renderEntradaModoUI();
+        saveDraftToSession();
+      });
+    });
+
+    $('btnManualAddAtivo').addEventListener('click', () => addParty('ativo'));
+    $('btnManualAddPassivo').addEventListener('click', () => addParty('passivo'));
+
+    $('entradaManualBox').addEventListener('input', e => {
+      const nomeAttr = e.target.dataset.manualNome;
+      const docAttr = e.target.dataset.manualDoc;
+      const idx = Number(e.target.dataset.idx);
+      if (nomeAttr) {
+        const list = nomeAttr === 'passivo' ? state.passivos : state.ativos;
+        if (list[idx]) {
+          list[idx].nome = e.target.value;
+          saveDraftToSession();
+        }
+      } else if (docAttr) {
+        const list = docAttr === 'passivo' ? state.passivos : state.ativos;
+        if (list[idx]) {
+          const masked = U.maskCpfOrCnpj(e.target.value);
+          e.target.value = masked;
+          list[idx].doc = masked;
+          saveDraftToSession();
+        }
+      }
+    });
+
+    $('entradaManualBox').addEventListener('click', e => {
+      const rem = e.target.closest('[data-manual-remove]');
+      if (rem) {
+        removeParty(rem.dataset.manualRemove, Number(rem.dataset.idx));
+      }
+    });
+
+    $('pjeInput').addEventListener('input', e => {
+      state.pjeRaw = e.target.value;
+      saveDraftToSession();
+    });
+
+    $('btnPuxarPje').addEventListener('click', handleExtractPje);
+    $('btnLimparPje').addEventListener('click', () => {
+      $('pjeInput').value = '';
+      $('pjeFeedback').textContent = '';
+      state.pjeRaw = '';
+      saveDraftToSession();
+      $('pjeInput').focus();
+    });
+
+    // Passos 2 e 3
+    bindPartyEvents('ativo');
+    bindPartyEvents('passivo');
+
+    // Ouvinte
+    $('ouvinteToggle').addEventListener('change', e => {
+      state.ouvinte.ativo = e.target.checked;
+      renderOuvinteUI();
+      saveDraftToSession();
+      if (e.target.checked) setTimeout(() => $('ouvinteNomes').focus(), 20);
+    });
+    $('ouvinteNomes').addEventListener('input', e => {
+      state.ouvinte.nomes = e.target.value;
+      saveDraftToSession();
+    });
+
+    // Passo 4 — Seletor de Modelo
+    $('selModelo').addEventListener('change', e => {
+      state.modelo = e.target.value;
+      state.modeloManual = true;
+      if (state.modelo === 'acordo_execucao') {
+        state.fase = 'execucao';
+        updateFaseLabels();
+      } else if (state.modelo === 'acordo_conhecimento') {
+        state.fase = 'conhecimento';
+        updateFaseLabels();
+      }
+      renderStep4UI();
+      saveDraftToSession();
+    });
+
+    // Coluna Direita
+    $('btnLimparTermo').addEventListener('click', () => {
+      clearOutputUI(true);
+      showToast('Prévia do termo limpa.');
+    });
+
+    $('btnCopiarTermo').addEventListener('click', handleCopyTermo);
+
+    $('termoOutput').addEventListener('input', () => {
+      state.termoHtml = $('termoOutput').innerHTML;
+      const plain = getOutputPlainText();
+      updateAuditStrip(plain);
+      saveDraftToSession();
+    });
+  }
+
+  /* ---------- Inicialização ---------- */
+  function init() {
+    applyTheme(getSavedTheme());
+    populateStaticSelects();
+
+    const restored = loadDraftFromSession();
+    renderLobbySelectors();
+    renderAllWorkbenchUI();
+    bindEvents();
+
+    if (restored && (state.screen === 'workbench' || state.screen === 'lobby')) {
+      showScreen(state.screen);
+    } else {
+      showScreen('landing');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
