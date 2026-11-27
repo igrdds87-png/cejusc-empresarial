@@ -97,6 +97,25 @@
     };
   }
 
+  function createDefaultFicha() {
+    return {
+      data: U.getTodayInfo().numerica,
+      responsavel: '',
+      razaoSocial: '',
+      cpfCnpjAtivo: '',
+      endereco: 'X',
+      email: 'X',
+      telefone: 'X',
+      nomeRequerida: '',
+      cpfCnpjRequerida: '',
+      contatoRequerida: 'x',
+      preposto: 'x',
+      natureza: 'PROCESSUAL',
+      descricao: '',
+      status: 'PENDENTE'
+    };
+  }
+
   function createDefaultState() {
     const savedTeam = loadTeamPrefs();
     return {
@@ -120,6 +139,7 @@
       modelo: 'acordo_conhecimento',
       modeloManual: false,
       variaveis: createDefaultVariaveis(),
+      ficha: createDefaultFicha(),
       termoHtml: '',
       termoMarkdown: ''
     };
@@ -223,6 +243,7 @@
         activeIdx: Math.min(Math.max(0, Number(rawOuv.activeIdx) || 0), ouvLista.length - 1)
       };
       state.variaveis = Object.assign(createDefaultVariaveis(), parsed.variaveis || {});
+      state.ficha = Object.assign(createDefaultFicha(), parsed.ficha || {});
 
       if (state.conciliadorId === 'dinaura') state.conciliadorId = 'nara';
       if (!D.CONCILIADORES.some(c => c.id === state.conciliadorId)) state.conciliadorId = 'igor';
@@ -286,11 +307,12 @@
     applyTheme(current === 'dark' ? 'light' : 'dark');
   }
 
-  /* ---------- Navegação entre as 4 Etapas ---------- */
+  /* ---------- Navegação entre as 5 Etapas ---------- */
   function showScreen(screenName) {
     $('landing-screen').classList.toggle('hidden', screenName !== 'landing');
     $('lobby-screen').classList.toggle('hidden', screenName !== 'lobby');
     $('workbench-screen').classList.toggle('hidden', screenName !== 'workbench');
+    $('ficha-screen').classList.toggle('hidden', screenName !== 'ficha');
     state.screen = screenName;
     saveDraftToSession();
   }
@@ -1205,6 +1227,7 @@
     outEl.innerHTML = html;
     outEl.classList.remove('hidden');
     $('btnCopiarTermo').disabled = false;
+    $('btnAvancarFicha').disabled = false;
     updateAuditStrip(getOutputPlainText());
   }
 
@@ -1214,6 +1237,7 @@
     $('termoOutput').innerHTML = '';
     $('outputAlertStrip').classList.add('hidden');
     $('btnCopiarTermo').disabled = true;
+    $('btnAvancarFicha').disabled = true;
     if (persist) {
       state.termoHtml = '';
       state.termoMarkdown = '';
@@ -1284,6 +1308,183 @@
     }
   }
 
+  /* ---------- Etapa 5 — Ficha de Controle / Planilha (Colunas A até N) ---------- */
+  let fichaFeedbackTimer = null;
+
+  function getConciliadorPrimeiroNome(concId) {
+    const conc = D.CONCILIADORES.find(c => c.id === concId) || D.CONCILIADORES[0];
+    const first = String((conc && (conc.curto || conc.nome)) || '').trim().split(/\s+/)[0] || '';
+    if (!first) return '';
+    return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+  }
+
+  function getAtivoPrepostoNome() {
+    const names = [];
+    (state.ativos || []).forEach(a => {
+      if (!a || !a.presente) return;
+      if (a.prepostoTipo === 'oficial') {
+        const found = D.PREPOSTOS_OFICIAIS.find(item => item.id === a.prepostoOficialId);
+        if (found && found.nome) names.push(found.nome);
+      } else if (a.prepostoTipo === 'avulso') {
+        const n = String(a.prepostoNome || '').trim();
+        if (n) names.push(n);
+      }
+    });
+    return names.length ? names.join(' / ') : 'x';
+  }
+
+  function mapModeloToFichaStatus(modeloId) {
+    switch (modeloId) {
+      case 'acordo_conhecimento':
+      case 'acordo_execucao':
+        return 'ACORDO';
+      case 'redesignacao_novo_endereco':
+        return 'REDESIGNADA';
+      case 'infrutifera':
+        return 'INFRUTÍFERA';
+      case 'extincao_art51':
+        return 'EXTINTA';
+      case 'revelia_art20':
+        return 'REVELIA';
+      default:
+        return 'PENDENTE';
+    }
+  }
+
+  function syncFichaFromCurrentCase() {
+    const prev = Object.assign(createDefaultFicha(), state.ficha || {});
+    const ativosNomes = (state.ativos || [])
+      .map(a => String(a.nome || '').trim().toUpperCase())
+      .filter(Boolean)
+      .join(' / ');
+    const ativosDocs = (state.ativos || [])
+      .map(a => String(a.doc || '').trim())
+      .filter(Boolean)
+      .join(' / ');
+    const passivosNomes = (state.passivos || [])
+      .map(p => String(p.nome || '').trim().toUpperCase())
+      .filter(Boolean)
+      .join(' / ');
+    const passivosDocs = (state.passivos || [])
+      .map(p => String(p.doc || '').trim())
+      .filter(Boolean)
+      .join(' / ');
+
+    const termoPlain = getOutputPlainText() || U.stripMarkdownBold(state.termoMarkdown || '');
+
+    state.ficha = {
+      data: U.getTodayInfo().numerica,
+      responsavel: getConciliadorPrimeiroNome(state.conciliadorId),
+      razaoSocial: ativosNomes,
+      cpfCnpjAtivo: ativosDocs,
+      endereco: prev.endereco || 'X',
+      email: prev.email || 'X',
+      telefone: prev.telefone || 'X',
+      nomeRequerida: passivosNomes,
+      cpfCnpjRequerida: passivosDocs,
+      contatoRequerida: prev.contatoRequerida || 'x',
+      preposto: getAtivoPrepostoNome(),
+      natureza: prev.natureza === 'PRÉ-PROCESSUAL' ? 'PRÉ-PROCESSUAL' : 'PROCESSUAL',
+      descricao: termoPlain,
+      status: mapModeloToFichaStatus(state.modelo)
+    };
+  }
+
+  function renderFichaUI() {
+    const f = Object.assign(createDefaultFicha(), state.ficha || {});
+    state.ficha = f;
+
+    $('fichaColA').value = f.data;
+    $('fichaColB').value = f.responsavel;
+    $('fichaColC').value = f.razaoSocial;
+    $('fichaColD').value = f.cpfCnpjAtivo;
+    $('fichaColE').value = f.endereco;
+    $('fichaColF').value = f.email;
+    $('fichaColG').value = f.telefone;
+    $('fichaColH').value = f.nomeRequerida;
+    $('fichaColI').value = f.cpfCnpjRequerida;
+    $('fichaColJ').value = f.contatoRequerida;
+    $('fichaColK').value = f.preposto;
+    $('fichaColL').value = f.natureza;
+    $('fichaColM').value = f.descricao;
+    $('fichaColN').value = f.status;
+  }
+
+  function openFichaScreen() {
+    syncFichaFromCurrentCase();
+    renderFichaUI();
+    $('fichaCopyFeedback').classList.add('hidden');
+    showScreen('ficha');
+  }
+
+  function escapeTsvCell(value) {
+    const str = String(value == null ? '' : value)
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n');
+    if (str.includes('\t') || str.includes('\n') || str.includes('"')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function buildFichaTsvLine() {
+    const f = Object.assign(createDefaultFicha(), state.ficha || {});
+    const cols = [
+      f.data,
+      f.responsavel,
+      f.razaoSocial,
+      f.cpfCnpjAtivo,
+      f.endereco,
+      f.email,
+      f.telefone,
+      f.nomeRequerida,
+      f.cpfCnpjRequerida,
+      f.contatoRequerida,
+      f.preposto,
+      f.natureza,
+      f.descricao,
+      f.status
+    ];
+    return cols.map(escapeTsvCell).join('\t');
+  }
+
+  function showFichaCopyConfirmation() {
+    const fb = $('fichaCopyFeedback');
+    fb.textContent = 'Copiado! Cole na coluna A da planilha (Ctrl + V)';
+    fb.classList.remove('hidden');
+    clearTimeout(fichaFeedbackTimer);
+    fichaFeedbackTimer = setTimeout(() => {
+      fb.classList.add('hidden');
+    }, 4500);
+    showToast('Copiado! Cole na coluna A da planilha (Ctrl + V)');
+  }
+
+  async function handleCopyFicha() {
+    const tsv = buildFichaTsvLine();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(tsv);
+        showFichaCopyConfirmation();
+        return;
+      }
+      throw new Error('Clipboard API unavailable');
+    } catch (_) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = tsv;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showFichaCopyConfirmation();
+      } catch (_) {
+        showToast('Não foi possível copiar automaticamente. Tente novamente.', 'error');
+      }
+    }
+  }
+
   function handleNewHearing() {
     const concId = state.conciliadorId;
     const juizId = state.juizId;
@@ -1291,12 +1492,15 @@
 
     state = createDefaultState();
     state.screen = 'workbench';
+    state.step = 1;
     state.conciliadorId = concId;
     state.juizId = juizId;
     state.horario = horarioAtual;
     $('pjeFeedback').textContent = '';
 
     renderAllWorkbenchUI();
+    showScreen('workbench');
+    goToStep(1);
     saveDraftToSession();
     showToast('Nova audiência iniciada — campos limpos.');
   }
@@ -1477,7 +1681,7 @@
   }
 
   function bindEvents() {
-    ['btnThemeLanding', 'btnThemeLobby', 'btnThemeApp'].forEach(id => {
+    ['btnThemeLanding', 'btnThemeLobby', 'btnThemeApp', 'btnThemeFicha'].forEach(id => {
       $(id).addEventListener('click', toggleTheme);
     });
 
@@ -1728,6 +1932,21 @@
     });
 
     $('btnCopiarTermo').addEventListener('click', handleCopyTermo);
+    $('btnAvancarFicha').addEventListener('click', openFichaScreen);
+
+    // Etapa 5 — Ficha de Controle / Planilha
+    $('btnVoltarTermo').addEventListener('click', () => showScreen('workbench'));
+    $('btnCopiarFicha').addEventListener('click', handleCopyFicha);
+    $('btnFichaNovaAudiencia').addEventListener('click', handleNewHearing);
+
+    document.querySelectorAll('[data-ficha-key]').forEach(el => {
+      const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+      el.addEventListener(evt, e => {
+        if (!state.ficha) state.ficha = createDefaultFicha();
+        state.ficha[e.target.dataset.fichaKey] = e.target.value;
+        saveDraftToSession();
+      });
+    });
 
     $('termoOutput').addEventListener('input', () => {
       state.termoHtml = $('termoOutput').innerHTML;
@@ -1861,14 +2080,17 @@
     initHolidaySleigh('#landingHolidayLayer');
     initHolidaySnow('lobbySnowLayer');
     initHolidaySleigh('#lobbyHolidayLayer');
+    initHolidaySnow('fichaSnowLayer');
+    initHolidaySleigh('#fichaHolidayLayer');
     populateStaticSelects();
 
     const restored = loadDraftFromSession();
     renderLobbySelectors();
     renderAllWorkbenchUI();
+    renderFichaUI();
     bindEvents();
 
-    if (restored && (state.screen === 'workbench' || state.screen === 'lobby')) {
+    if (restored && (state.screen === 'workbench' || state.screen === 'lobby' || state.screen === 'ficha')) {
       showScreen(state.screen);
     } else {
       showScreen('landing');

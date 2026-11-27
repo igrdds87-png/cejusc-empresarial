@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,800&display=swap" />
-  <link rel="stylesheet" href="style.css?v=20261127-6" />
+  <link rel="stylesheet" href="style.css?v=20261127-7" />
 </head>
 <body>
   <!-- =========================================================
@@ -872,13 +872,19 @@
 
           <div class="pane-footer output-footer">
             <button type="button" class="btn btn-ghost" id="btnLimparTermo">Limpar termo</button>
-            <button type="button" class="btn btn-primary" id="btnCopiarTermo" disabled>
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-              </svg>
-              <span>Copiar Termo</span>
-            </button>
+            <div class="footer-right-actions">
+              <button type="button" class="btn btn-primary" id="btnCopiarTermo" disabled>
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <span>Copiar Termo</span>
+              </button>
+              <button type="button" class="btn btn-secondary" id="btnAvancarFicha" disabled>
+                <span>Avançar para a Ficha</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -889,6 +895,161 @@
       <span class="landing-footer-text">Made in Amapá <span class="landing-footer-dot">•</span> por Igor Dias</span>
     </footer>
   </div>
+
+  <!-- =========================================================
+       ETAPA 5 — FICHA DE CONTROLE / PLANILHA (#ficha-screen)
+       ========================================================= -->
+  <section class="ficha-screen hidden" id="ficha-screen" aria-label="Ficha de Controle e Planilha">
+    <!-- Camada Natalina Minimalista (Neve + Trenó Vermelho) -->
+    <div class="landing-holiday-layer" id="fichaHolidayLayer" aria-hidden="true">
+      <div class="holiday-snow-container" id="fichaSnowLayer"></div>
+      <div class="holiday-sleigh-track">
+        <div class="holiday-sleigh">
+          <svg class="holiday-sleigh-svg" viewBox="0 0 180 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M56 19 C78 23 102 21 124 19 M56 21 C82 25 124 22 152 17" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" opacity="0.65" />
+            <path d="M12 34 L52 34 C58 34 62 30 62 25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M22 34 L25 27 M44 34 L46 27" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M14 19 C17 19 20 22 22 25 L48 25 C52 25 56 21 57 16 L51 16 C49 20 46 21 43 21 L25 21 C22 21 20 17 16 17 C14 17 13 18 14 19 Z" fill="currentColor" />
+            <ellipse cx="26" cy="16" rx="5.5" ry="4.5" fill="currentColor" />
+            <path d="M32 21 C32 14 36 12 40 12 C43 12 45 14 46 18 L49 17 L48 21 Z" fill="currentColor" />
+            <circle cx="40.5" cy="9.2" r="2.7" fill="currentColor" />
+            <path d="M38 7.5 C39 4.5 43.5 4.2 45.2 6.8 L42.8 7.8 Z" fill="currentColor" />
+            <circle cx="45.6" cy="7.2" r="1.1" fill="currentColor" />
+            <g transform="translate(88, 6)">
+              <path d="M8 20 C12 16 20 16 25 18 L30 11 C31.2 9.5 33 9.5 34.2 10.6 L36.2 11.4 C36.8 11.8 36.4 13 35.4 13.2 L32.2 13.6 L28.5 21 C27 23 23 23.5 18 22.8 L10 23.4 C7.5 23.5 6.5 21.6 8 20 Z" fill="currentColor" />
+              <path d="M31.4 9.8 L30.2 5.2 M30.8 7.4 L28.4 6.2 M32.8 9.6 L33.8 5.4 M33.3 7.4 L35.5 6.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
+              <path d="M11 22.8 L5.5 28.5 M14.5 22.8 L12.5 29.5 M24.5 22 L29 28.8 M26.5 21.5 L33.2 26.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M8.5 20.2 L5.8 18.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </g>
+            <g transform="translate(132, 3)">
+              <path d="M8 20 C12 16 20 16 25 18 L30 11 C31.2 9.5 33 9.5 34.2 10.6 L36.2 11.4 C36.8 11.8 36.4 13 35.4 13.2 L32.2 13.6 L28.5 21 C27 23 23 23.5 18 22.8 L10 23.4 C7.5 23.5 6.5 21.6 8 20 Z" fill="currentColor" />
+              <path d="M31.4 9.8 L30.2 5.2 M30.8 7.4 L28.4 6.2 M32.8 9.6 L33.8 5.4 M33.3 7.4 L35.5 6.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
+              <path d="M11 22.8 L6 29 M14.5 22.8 L13.5 29.8 M24.5 22 L29.5 28.5 M26.5 21.5 L33.8 25.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M8.5 20.2 L5.8 18.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <header class="topbar ficha-topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button type="button" class="btn-back" id="btnVoltarTermo" title="Voltar ao Termo de Audiência">
+            <span>← Voltar ao Termo</span>
+          </button>
+          <span class="topbar-sep"></span>
+          <span class="brand-name">FICHA DE CONTROLE • PLANILHA</span>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="icon-btn theme-toggle-btn" id="btnThemeFicha" title="Alternar modo claro/escuro" aria-label="Alternar modo claro/escuro">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="icon-sun hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/>
+              <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+              <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="ficha-main">
+      <div class="ficha-card">
+        <div class="ficha-card-head">
+          <div>
+            <p class="lobby-kicker">ETAPA 5 • REGISTRO DE CONTROLE</p>
+            <h1 class="ficha-title">Linha da Planilha (Colunas A até N)</h1>
+            <p class="ficha-sub">Edite qualquer célula diretamente abaixo e copie a linha pronta para colar na coluna A do Excel ou Google Planilhas.</p>
+          </div>
+          <span class="ficha-cols-badge">14 colunas • TSV</span>
+        </div>
+
+        <div class="ficha-table-wrap" role="region" aria-label="Linha editável da planilha (colunas A a N)" tabindex="0">
+          <table class="ficha-table">
+            <thead>
+              <tr>
+                <th><span class="col-letter">A</span><span class="col-name">DATA</span></th>
+                <th><span class="col-letter">B</span><span class="col-name">RESPONSÁVEL</span></th>
+                <th><span class="col-letter">C</span><span class="col-name">RAZÃO SOCIAL</span></th>
+                <th><span class="col-letter">D</span><span class="col-name">CPF/CNPJ</span></th>
+                <th><span class="col-letter">E</span><span class="col-name">ENDEREÇO COMPLETO</span></th>
+                <th><span class="col-letter">F</span><span class="col-name">EMAIL</span></th>
+                <th><span class="col-letter">G</span><span class="col-name">TELEFONE</span></th>
+                <th><span class="col-letter">H</span><span class="col-name">NOME PARTE REQUERIDA</span></th>
+                <th><span class="col-letter">I</span><span class="col-name">CPF/CNPJ REQUERIDA</span></th>
+                <th><span class="col-letter">J</span><span class="col-name">TELEFONE/EMAIL REQUERIDA</span></th>
+                <th><span class="col-letter">K</span><span class="col-name">REPRESENTANTE/PREPOSTO</span></th>
+                <th><span class="col-letter">L</span><span class="col-name">NATUREZA DA AÇÃO</span></th>
+                <th><span class="col-letter">M</span><span class="col-name">DESCRIÇÃO</span></th>
+                <th><span class="col-letter">N</span><span class="col-name">STATUS</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input type="text" class="ficha-cell-input ficha-w-sm" id="fichaColA" data-ficha-key="data" aria-label="Coluna A - DATA" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-sm" id="fichaColB" data-ficha-key="responsavel" aria-label="Coluna B - RESPONSÁVEL" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-lg" id="fichaColC" data-ficha-key="razaoSocial" aria-label="Coluna C - RAZÃO SOCIAL" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-md" id="fichaColD" data-ficha-key="cpfCnpjAtivo" aria-label="Coluna D - CPF/CNPJ" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-md" id="fichaColE" data-ficha-key="endereco" aria-label="Coluna E - ENDEREÇO COMPLETO" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-md" id="fichaColF" data-ficha-key="email" aria-label="Coluna F - EMAIL" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-sm" id="fichaColG" data-ficha-key="telefone" aria-label="Coluna G - TELEFONE" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-lg" id="fichaColH" data-ficha-key="nomeRequerida" aria-label="Coluna H - NOME PARTE REQUERIDA" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-md" id="fichaColI" data-ficha-key="cpfCnpjRequerida" aria-label="Coluna I - CPF/CNPJ REQUERIDA" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-md" id="fichaColJ" data-ficha-key="contatoRequerida" aria-label="Coluna J - TELEFONE/EMAIL REQUERIDA" /></td>
+                <td><input type="text" class="ficha-cell-input ficha-w-lg" id="fichaColK" data-ficha-key="preposto" aria-label="Coluna K - REPRESENTANTE/PREPOSTO" /></td>
+                <td>
+                  <select class="ficha-cell-select ficha-w-md" id="fichaColL" data-ficha-key="natureza" aria-label="Coluna L - NATUREZA DA AÇÃO">
+                    <option value="PROCESSUAL">PROCESSUAL</option>
+                    <option value="PRÉ-PROCESSUAL">PRÉ-PROCESSUAL</option>
+                  </select>
+                </td>
+                <td><textarea class="ficha-cell-textarea ficha-w-xl" id="fichaColM" data-ficha-key="descricao" rows="3" aria-label="Coluna M - DESCRIÇÃO"></textarea></td>
+                <td>
+                  <select class="ficha-cell-select ficha-w-md" id="fichaColN" data-ficha-key="status" aria-label="Coluna N - STATUS">
+                    <option value="REDESIGNADA">REDESIGNADA</option>
+                    <option value="ACORDO">ACORDO</option>
+                    <option value="INFRUTÍFERA">INFRUTÍFERA</option>
+                    <option value="EXTINTA">EXTINTA</option>
+                    <option value="REVELIA">REVELIA</option>
+                    <option value="PENDENTE">PENDENTE</option>
+                  </select>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ficha-actions-bar">
+          <div class="ficha-actions-left">
+            <button type="button" class="btn btn-primary" id="btnCopiarFicha">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>Copiar Linha da Ficha</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="btnFichaNovaAudiencia">
+              <span>Nova Audiência</span>
+            </button>
+          </div>
+          <span class="ficha-copy-feedback hidden" id="fichaCopyFeedback" role="status" aria-live="polite">
+            Copiado! Cole na coluna A da planilha (Ctrl + V)
+          </span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="editorial-footer ficha-footer" aria-label="Assinatura institucional">
+      <span class="landing-footer-rule" aria-hidden="true"></span>
+      <span class="landing-footer-text">Made in Amapá <span class="landing-footer-dot">•</span> por Igor Dias</span>
+    </footer>
+  </section>
 
   <!-- =========================================================
        MODAL RÁPIDO — TROCAR CONCILIADOR / MAGISTRADO
@@ -959,6 +1120,6 @@
   <script src="js/default_data.js?v=20261127-3"></script>
   <script src="js/utils.js?v=20261127-3"></script>
   <script src="js/manual_prompt.js?v=20261127-3"></script>
-  <script src="js/app.js?v=20261127-5"></script>
+  <script src="js/app.js?v=20261127-7"></script>
 </body>
 </html>
