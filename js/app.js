@@ -1737,45 +1737,58 @@
     });
   }
 
-  /* ---------- Neve Natalina Minimalista (Exclusiva da Tela Inicial) ---------- */
+  /* ---------- Animação Natalina Minimalista (Exclusiva da Tela Inicial) ---------- */
   function initLandingHolidaySnow() {
     const container = $('landingSnowLayer');
     if (!container || container.childElementCount > 0) return;
 
     const FLAKE_SVG =
-      '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">' +
-        '<line x1="6" y1="1.2" x2="6" y2="10.8"/>' +
-        '<line x1="1.8" y1="3.6" x2="10.2" y2="8.4"/>' +
-        '<line x1="10.2" y1="3.6" x2="1.8" y2="8.4"/>' +
+      '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round">' +
+        '<line x1="6" y1="1.1" x2="6" y2="10.9"/>' +
+        '<line x1="1.75" y1="3.55" x2="10.25" y2="8.45"/>' +
+        '<line x1="10.25" y1="3.55" x2="1.75" y2="8.45"/>' +
       '</svg>';
 
-    const COUNT = 22;
+    const TINTS = ['', ' tint-ice', ' tint-slate'];
+    const COUNT = 32;
     const frag = document.createDocumentFragment();
 
     for (let i = 0; i < COUNT; i++) {
       const particle = document.createElement('span');
-      const isFlake = i % 3 === 0;
-      const isBlueTint = i % 2 === 1;
-      particle.className = `snow-particle${isBlueTint ? ' tint-blue' : ''}`;
+      const shapeMod = i % 3; // 0: floco vetorial, 1: ponto suave, 2: micro-bloco/cristal geométrico
+      const tintClass = TINTS[i % TINTS.length];
+      particle.className = `snow-particle${tintClass}`;
 
       // Distribuição estratificada pela largura para evitar aglomerações
       const slot = ((i + 0.5) / COUNT) * 96 + 2;
-      const jitter = (Math.random() - 0.5) * 3.2;
+      const jitter = (Math.random() - 0.5) * 2.8;
       const xPct = Math.min(98, Math.max(2, slot + jitter));
 
-      const size = isFlake
-        ? (6.5 + Math.random() * 3.5).toFixed(1)
-        : (2.8 + Math.random() * 2.6).toFixed(1);
-      const opacity = (0.35 + Math.random() * 0.30).toFixed(2);
-      const duration = (11 + Math.random() * 9).toFixed(2);
+      let size;
+      let glyphClass;
+      if (shapeMod === 0) {
+        size = (7.5 + Math.random() * 3.5).toFixed(1); // 7.5px - 11px
+        glyphClass = 'snow-glyph snow-glyph--flake';
+      } else if (shapeMod === 2) {
+        size = (4.2 + Math.random() * 2.8).toFixed(1); // 4.2px - 7.0px
+        glyphClass = 'snow-glyph snow-glyph--block';
+      } else {
+        size = (4.0 + Math.random() * 2.5).toFixed(1); // 4.0px - 6.5px
+        glyphClass = 'snow-glyph snow-glyph--dot';
+      }
+
+      const opacityLight = (0.55 + Math.random() * 0.30).toFixed(2);
+      const opacityDark = (0.50 + Math.random() * 0.35).toFixed(2);
+      const duration = (10 + Math.random() * 9).toFixed(2);
       const delay = (-Math.random() * Number(duration)).toFixed(2);
-      const sway = (12 + Math.random() * 18).toFixed(1);
-      const swayDur = (4.2 + Math.random() * 3.8).toFixed(2);
+      const sway = (14 + Math.random() * 20).toFixed(1);
+      const swayDur = (4.0 + Math.random() * 3.8).toFixed(2);
       const swayDelay = (-Math.random() * Number(swayDur)).toFixed(2);
 
       particle.style.setProperty('--snow-x', `${xPct.toFixed(2)}%`);
       particle.style.setProperty('--snow-size', `${size}px`);
-      particle.style.setProperty('--snow-opacity', opacity);
+      particle.style.setProperty('--snow-opacity', opacityLight);
+      particle.style.setProperty('--snow-opacity-dark', opacityDark);
       particle.style.setProperty('--snow-duration', `${duration}s`);
       particle.style.setProperty('--snow-delay', `${delay}s`);
       particle.style.setProperty('--snow-sway', `${sway}px`);
@@ -1783,8 +1796,8 @@
       particle.style.setProperty('--snow-sway-delay', `${swayDelay}s`);
 
       const glyph = document.createElement('span');
-      glyph.className = `snow-glyph ${isFlake ? 'snow-glyph--flake' : 'snow-glyph--dot'}`;
-      if (isFlake) glyph.innerHTML = FLAKE_SVG;
+      glyph.className = glyphClass;
+      if (shapeMod === 0) glyph.innerHTML = FLAKE_SVG;
 
       particle.appendChild(glyph);
       frag.appendChild(particle);
@@ -1793,10 +1806,59 @@
     container.appendChild(frag);
   }
 
+  function initLandingHolidaySleigh() {
+    const track = document.querySelector('#landingHolidayLayer .holiday-sleigh-track');
+    const sleigh = document.querySelector('#landingHolidayLayer .holiday-sleigh');
+    if (!track || !sleigh || sleigh.dataset.bound === '1') return;
+    sleigh.dataset.bound = '1';
+
+    let goingRight = true;
+    let lastTop = -1;
+
+    function pickNextTop() {
+      let nextTop = 12 + Math.random() * 66; // 12% a 78%
+      if (lastTop >= 0) {
+        let attempts = 0;
+        while (Math.abs(nextTop - lastTop) < 16 && attempts < 10) {
+          nextTop = 12 + Math.random() * 66;
+          attempts++;
+        }
+      }
+      lastTop = nextTop;
+      return nextTop;
+    }
+
+    function launchNextPass() {
+      const topPct = pickNextTop();
+      const durationSec = 15 + Math.random() * 3; // 15s a 18s
+      const ampPx = 14 + Math.random() * 10; // 14px a 24px senoide suave
+      const waveDurSec = 2.5 + Math.random() * 0.9; // 2.5s a 3.4s por meio-ciclo
+
+      sleigh.classList.remove('is-flying-ltr', 'is-flying-rtl');
+      track.style.setProperty('--sleigh-top', `${topPct.toFixed(1)}%`);
+      sleigh.style.setProperty('--sleigh-duration', `${durationSec.toFixed(2)}s`);
+      sleigh.style.setProperty('--sleigh-amp', `${ampPx.toFixed(1)}px`);
+      sleigh.style.setProperty('--sleigh-wave-dur', `${waveDurSec.toFixed(2)}s`);
+
+      // Força reflow para reiniciar a travessia continuamente
+      void sleigh.offsetWidth;
+      sleigh.classList.add(goingRight ? 'is-flying-ltr' : 'is-flying-rtl');
+      goingRight = !goingRight;
+    }
+
+    sleigh.addEventListener('animationend', e => {
+      if (e.target !== sleigh) return;
+      launchNextPass();
+    });
+
+    launchNextPass();
+  }
+
   /* ---------- Inicialização ---------- */
   function init() {
     applyTheme(getSavedTheme());
     initLandingHolidaySnow();
+    initLandingHolidaySleigh();
     populateStaticSelects();
 
     const restored = loadDraftFromSession();
