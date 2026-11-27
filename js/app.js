@@ -1737,9 +1737,9 @@
     });
   }
 
-  /* ---------- Animação Natalina Minimalista (Exclusiva da Tela Inicial) ---------- */
-  function initLandingHolidaySnow() {
-    const container = $('landingSnowLayer');
+  /* ---------- Animação Natalina Minimalista (Tela Inicial e Preparação) ---------- */
+  function initHolidaySnow(containerId) {
+    const container = $(containerId);
     if (!container || container.childElementCount > 0) return;
 
     const FLAKE_SVG =
@@ -1806,13 +1806,13 @@
     container.appendChild(frag);
   }
 
-  function initLandingHolidaySleigh() {
-    const track = document.querySelector('#landingHolidayLayer .holiday-sleigh-track');
-    const sleigh = document.querySelector('#landingHolidayLayer .holiday-sleigh');
+  function initHolidaySleigh(layerSelector) {
+    const track = document.querySelector(`${layerSelector} .holiday-sleigh-track`);
+    const sleigh = document.querySelector(`${layerSelector} .holiday-sleigh`);
     if (!track || !sleigh || sleigh.dataset.bound === '1') return;
     sleigh.dataset.bound = '1';
 
-    let goingRight = true;
+    let goingRight = Math.random() >= 0.5;
     let lastTop = -1;
 
     function pickNextTop() {
@@ -1857,8 +1857,10 @@
   /* ---------- Inicialização ---------- */
   function init() {
     applyTheme(getSavedTheme());
-    initLandingHolidaySnow();
-    initLandingHolidaySleigh();
+    initHolidaySnow('landingSnowLayer');
+    initHolidaySleigh('#landingHolidayLayer');
+    initHolidaySnow('lobbySnowLayer');
+    initHolidaySleigh('#lobbyHolidayLayer');
     populateStaticSelects();
 
     const restored = loadDraftFromSession();

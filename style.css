@@ -596,6 +596,8 @@ html, body {
 }
 
 .lobby-footer {
+  position: relative;
+  z-index: 2;
   margin-top: 22px;
 }
 
@@ -787,10 +789,13 @@ html, body {
   justify-content: center;
   padding: 64px 20px 32px;
   background: var(--bg-subtle);
+  overflow-x: hidden;
   animation: fadeUp 0.35s ease;
 }
 
 .lobby-card {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 680px;
   background: var(--surface-elevated);
