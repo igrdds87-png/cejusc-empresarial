@@ -97,6 +97,16 @@
     };
   }
 
+  const FICHA_STATUS_VALIDOS = ['REDESIGNADA', 'ACORDO', 'EXTINTA', 'NEGATIVA'];
+
+  function normalizeFichaStatus(val) {
+    const up = String(val || '').trim().toUpperCase();
+    if (FICHA_STATUS_VALIDOS.includes(up)) return up;
+    if (up === 'INFRUTÍFERA' || up === 'INFRUTIFERA' || up === 'REVELIA') return 'NEGATIVA';
+    if (up === 'PENDENTE') return 'REDESIGNADA';
+    return 'NEGATIVA';
+  }
+
   function createDefaultFicha() {
     return {
       data: U.getTodayInfo().numerica,
@@ -112,7 +122,7 @@
       preposto: 'x',
       natureza: 'PROCESSUAL',
       descricao: '',
-      status: 'PENDENTE'
+      status: 'REDESIGNADA'
     };
   }
 
@@ -1333,22 +1343,41 @@
     return names.length ? names.join(' / ') : 'x';
   }
 
-  function mapModeloToFichaStatus(modeloId) {
-    switch (modeloId) {
-      case 'acordo_conhecimento':
-      case 'acordo_execucao':
-        return 'ACORDO';
-      case 'redesignacao_novo_endereco':
-        return 'REDESIGNADA';
-      case 'infrutifera':
-        return 'INFRUTÍFERA';
-      case 'extincao_art51':
-        return 'EXTINTA';
-      case 'revelia_art20':
-        return 'REVELIA';
-      default:
-        return 'PENDENTE';
+  function mapModeloToFichaStatus(modeloId, termoPlain) {
+    // 1. Acordo
+    if (modeloId === 'acordo_conhecimento' || modeloId === 'acordo_execucao') {
+      return 'ACORDO';
     }
+
+    // 2. Extinção / Desistência / Ausência do autor com extinção
+    if (modeloId === 'extincao_art51') {
+      return 'EXTINTA';
+    }
+    if (modeloId === 'obito' && state.variaveis && state.variaveis.obitoAcao === 'extincao_obito') {
+      return 'EXTINTA';
+    }
+
+    // 3. Redesignação / Remarcação / Citação pendente com nova data
+    if (
+      modeloId === 'redesignacao_novo_endereco' ||
+      modeloId === 'consulta_secretaria' ||
+      modeloId === 'indeferimento_pesquisa_eleusa'
+    ) {
+      return 'REDESIGNADA';
+    }
+
+    // 4. Sem acordo / Infrutífera / Revelia sem acordo
+    if (modeloId === 'infrutifera' || modeloId === 'revelia_art20') {
+      return 'NEGATIVA';
+    }
+
+    // Fallback pelo conteúdo do termo gerado
+    const txt = String(termoPlain || '');
+    if (/\bhomologo\b[\s\S]{0,60}\bacordo\b/i.test(txt)) return 'ACORDO';
+    if (/\bjulgo\s+extinto\b|\bdesist[êe]ncia\b/i.test(txt)) return 'EXTINTA';
+    if (/\bredesign(?:o|a[çc][ãa]o|ada)\b|\bnova\s+data\b|\bremarca[çc][ãa]o\b/i.test(txt)) return 'REDESIGNADA';
+
+    return 'NEGATIVA';
   }
 
   function syncFichaFromCurrentCase() {
@@ -1386,12 +1415,13 @@
       preposto: getAtivoPrepostoNome(),
       natureza: prev.natureza === 'PRÉ-PROCESSUAL' ? 'PRÉ-PROCESSUAL' : 'PROCESSUAL',
       descricao: termoPlain,
-      status: mapModeloToFichaStatus(state.modelo)
+      status: mapModeloToFichaStatus(state.modelo, termoPlain)
     };
   }
 
   function renderFichaUI() {
     const f = Object.assign(createDefaultFicha(), state.ficha || {});
+    f.status = normalizeFichaStatus(f.status);
     state.ficha = f;
 
     $('fichaColA').value = f.data;
