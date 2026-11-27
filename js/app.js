@@ -594,6 +594,12 @@
     renderManualList('passivo');
   }
 
+  function inferPartyGenero(nome, doc) {
+    if (U.isLikelyPJ(nome, doc)) return 'a';
+    if (!String(nome || '').trim()) return 'a';
+    return U.inferGenderFromFirstName(nome) === 'M' ? 'o' : 'a';
+  }
+
   function renderPartyUI(prefix) {
     const isPassivo = prefix === 'passivo';
     const p = getActiveParty(prefix);
@@ -602,10 +608,6 @@
 
     $(`${prefix}Nome`).value = p.nome || '';
     $(`${prefix}Doc`).value = p.doc || '';
-
-    document.querySelectorAll(`[data-${prefix}-gen]`).forEach(b => {
-      b.classList.toggle('active', b.dataset[`${prefix}Gen`] === p.genero);
-    });
 
     document.querySelectorAll(`[data-${prefix}-presenca]`).forEach(b => {
       b.classList.toggle('active', b.dataset[`${prefix}Presenca`] === (p.presente ? 'presente' : 'ausente'));
@@ -1239,7 +1241,9 @@
     });
 
     $(`${prefix}Nome`).addEventListener('input', e => {
-      getParty().nome = e.target.value;
+      const party = getParty();
+      party.nome = e.target.value;
+      party.genero = inferPartyGenero(party.nome, party.doc);
       renderPartyTabs(prefix);
       saveDraftToSession();
     });
@@ -1247,16 +1251,10 @@
     $(`${prefix}Doc`).addEventListener('input', e => {
       const masked = U.maskCpfOrCnpj(e.target.value);
       e.target.value = masked;
-      getParty().doc = masked;
+      const party = getParty();
+      party.doc = masked;
+      party.genero = inferPartyGenero(party.nome, party.doc);
       saveDraftToSession();
-    });
-
-    document.querySelectorAll(`[data-${prefix}-gen]`).forEach(btn => {
-      btn.addEventListener('click', () => {
-        getParty().genero = btn.dataset[`${prefix}Gen`];
-        renderPartyUI(prefix);
-        saveDraftToSession();
-      });
     });
 
     document.querySelectorAll(`[data-${prefix}-presenca]`).forEach(btn => {
@@ -1537,6 +1535,7 @@
         const list = nomeAttr === 'passivo' ? state.passivos : state.ativos;
         if (list[idx]) {
           list[idx].nome = e.target.value;
+          list[idx].genero = inferPartyGenero(list[idx].nome, list[idx].doc);
           saveDraftToSession();
         }
       } else if (docAttr) {
@@ -1545,6 +1544,7 @@
           const masked = U.maskCpfOrCnpj(e.target.value);
           e.target.value = masked;
           list[idx].doc = masked;
+          list[idx].genero = inferPartyGenero(list[idx].nome, list[idx].doc);
           saveDraftToSession();
         }
       }
