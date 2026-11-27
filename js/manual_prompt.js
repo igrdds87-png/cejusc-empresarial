@@ -399,15 +399,46 @@
     return line + '.';
   }
 
-  function buildOuvinteParagraph(ouvinte) {
-    if (!ouvinte || !ouvinte.ativo) return '';
-    const nomes = String(ouvinte.nomes || '').trim();
-    if (!nomes) return '';
-    const plural = /[,;&/]|\be\b/i.test(nomes);
-    if (plural) {
-      return `Presentes, ainda, como ouvintes, os(as) acadêmicos(as) de Direito ${nomes}, que acompanharam a sessão para fins acadêmicos/estágio.`;
+  function buildOuvinteParagraphs(ouvinte) {
+    if (!ouvinte || !ouvinte.ativo) return [];
+    const U = getUtils();
+
+    let lista = [];
+    if (Array.isArray(ouvinte.lista)) {
+      lista = ouvinte.lista;
+    } else if (ouvinte.nomes && String(ouvinte.nomes).trim()) {
+      lista = [{ nome: String(ouvinte.nomes).trim(), cpf: '', matricula: '' }];
     }
-    return `Presente, ainda, como ouvinte, o(a) acadêmico(a) de Direito ${nomes}, que acompanhou a sessão para fins acadêmicos/estágio.`;
+
+    const paragraphs = [];
+    lista.forEach(item => {
+      if (!item) return;
+      const nomeRaw = String(item.nome || '').trim();
+      if (!nomeRaw) return;
+
+      const nomeUp = nomeRaw.toUpperCase();
+      const gen = U.inferGenderFromFirstName(nomeRaw);
+      const prefix = gen === 'F'
+        ? '**Presente a acadêmica de Direito**'
+        : '**Presente o acadêmico de Direito**';
+
+      let line = `${prefix} ${nomeUp}`;
+
+      const cpfRaw = String(item.cpf || '').trim();
+      if (cpfRaw) {
+        const cpfFmt = U.onlyDigits(cpfRaw).length === 11 ? U.maskCPF(cpfRaw) : cpfRaw;
+        line += `, CPF ${cpfFmt}`;
+      }
+
+      const matRaw = String(item.matricula || '').trim().replace(/^(?:matr[ií]cula\s*(?:n[º°.]?\s*)?|n[º°.]\s*)/i, '');
+      if (matRaw) {
+        line += `, matrícula ${matRaw}`;
+      }
+
+      paragraphs.push(line + '.');
+    });
+
+    return paragraphs;
   }
 
   /* ---------- Construção dos 10 Modelos Oficiais de Desfecho ---------- */
@@ -763,9 +794,9 @@
       blocks.push(buildPassivoParagraph(p, fase, state));
     });
 
-    // 5. Ouvinte (Acadêmico de Direito), se ativado
-    const ouvinteText = buildOuvinteParagraph(state.ouvinte);
-    if (ouvinteText) blocks.push(ouvinteText);
+    // 5. Ouvinte(s) (Acadêmico de Direito), se ativado — um parágrafo por acadêmico
+    const ouvinteBlocks = buildOuvinteParagraphs(state.ouvinte);
+    ouvinteBlocks.forEach(b => blocks.push(b));
 
     // 6. Desfecho / Decisão Judicial
     const decisionBlocks = buildDecisionBlocks(state, roles, team, ativos, passivos);

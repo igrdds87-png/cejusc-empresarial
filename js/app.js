@@ -89,6 +89,14 @@
     };
   }
 
+  function createDefaultOuvinte() {
+    return {
+      nome: '',
+      cpf: '',
+      matricula: ''
+    };
+  }
+
   function createDefaultState() {
     const savedTeam = loadTeamPrefs();
     return {
@@ -106,7 +114,8 @@
       activePassivoIdx: 0,
       ouvinte: {
         ativo: false,
-        nomes: ''
+        lista: [createDefaultOuvinte()],
+        activeIdx: 0
       },
       modelo: 'acordo_conhecimento',
       modeloManual: false,
@@ -198,7 +207,21 @@
 
       state.activeAtivoIdx = Math.min(Math.max(0, Number(parsed.activeAtivoIdx) || 0), state.ativos.length - 1);
       state.activePassivoIdx = Math.min(Math.max(0, Number(parsed.activePassivoIdx) || 0), state.passivos.length - 1);
-      state.ouvinte = Object.assign({ ativo: false, nomes: '' }, parsed.ouvinte || {});
+
+      const rawOuv = parsed.ouvinte || {};
+      let ouvLista = [];
+      if (Array.isArray(rawOuv.lista) && rawOuv.lista.length > 0) {
+        ouvLista = rawOuv.lista.map(o => Object.assign(createDefaultOuvinte(), o || {}));
+      } else if (rawOuv.nomes && String(rawOuv.nomes).trim()) {
+        ouvLista = [Object.assign(createDefaultOuvinte(), { nome: String(rawOuv.nomes).trim() })];
+      } else {
+        ouvLista = [createDefaultOuvinte()];
+      }
+      state.ouvinte = {
+        ativo: Boolean(rawOuv.ativo),
+        lista: ouvLista,
+        activeIdx: Math.min(Math.max(0, Number(rawOuv.activeIdx) || 0), ouvLista.length - 1)
+      };
       state.variaveis = Object.assign(createDefaultVariaveis(), parsed.variaveis || {});
 
       if (state.conciliadorId === 'dinaura') state.conciliadorId = 'nara';
@@ -695,10 +718,76 @@
     });
   }
 
+  function getActiveOuvinte() {
+    if (!state.ouvinte || !Array.isArray(state.ouvinte.lista) || state.ouvinte.lista.length === 0) {
+      state.ouvinte = {
+        ativo: Boolean(state.ouvinte && state.ouvinte.ativo),
+        lista: [createDefaultOuvinte()],
+        activeIdx: 0
+      };
+    }
+    if (state.ouvinte.activeIdx < 0 || state.ouvinte.activeIdx >= state.ouvinte.lista.length) {
+      state.ouvinte.activeIdx = 0;
+    }
+    return state.ouvinte.lista[state.ouvinte.activeIdx];
+  }
+
+  function addOuvinte() {
+    getActiveOuvinte();
+    state.ouvinte.lista.push(createDefaultOuvinte());
+    state.ouvinte.activeIdx = state.ouvinte.lista.length - 1;
+    renderOuvinteUI();
+    saveDraftToSession();
+    setTimeout(() => $('ouvinteNome').focus(), 20);
+  }
+
+  function removeOuvinte(idx) {
+    getActiveOuvinte();
+    if (state.ouvinte.lista.length <= 1) return;
+    state.ouvinte.lista.splice(idx, 1);
+    if (state.ouvinte.activeIdx >= state.ouvinte.lista.length) {
+      state.ouvinte.activeIdx = state.ouvinte.lista.length - 1;
+    }
+    renderOuvinteUI();
+    saveDraftToSession();
+  }
+
+  function renderOuvinteTabs() {
+    const bar = $('ouvinteTabsBar');
+    if (!bar) return;
+    getActiveOuvinte();
+    const list = state.ouvinte.lista;
+    const activeIdx = state.ouvinte.activeIdx;
+    const canRemove = list.length > 1;
+
+    const tabsHtml = list.map((o, i) => {
+      const isActive = i === activeIdx;
+      const snippet = String(o.nome || '').trim();
+      const label = snippet
+        ? (snippet.length > 20 ? snippet.slice(0, 20) + '…' : snippet)
+        : `Acadêmico ${i + 1}`;
+      return `
+        <div class="party-tab ${isActive ? 'active' : ''}" data-select-ouvinte="${i}" role="button" tabindex="0">
+          <span class="party-tab-dot" aria-hidden="true"></span>
+          <span class="party-tab-text">${i + 1}. ${U.escapeHtml(label)}</span>
+          ${canRemove ? `<button type="button" class="party-tab-remove" data-remove-ouvinte="${i}" title="Remover Acadêmico ${i + 1}" aria-label="Remover">✕</button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    bar.innerHTML = tabsHtml + `
+      <button type="button" class="btn-add-mini" data-add-ouvinte="1">+ Adicionar Acadêmico</button>
+    `;
+  }
+
   function renderOuvinteUI() {
+    const cur = getActiveOuvinte();
     $('ouvinteToggle').checked = Boolean(state.ouvinte.ativo);
     $('ouvinteInputWrap').classList.toggle('hidden', !state.ouvinte.ativo);
-    $('ouvinteNomes').value = state.ouvinte.nomes || '';
+    renderOuvinteTabs();
+    $('ouvinteNome').value = cur.nome || '';
+    $('ouvinteCpf').value = cur.cpf || '';
+    $('ouvinteMatricula').value = cur.matricula || '';
   }
 
   /* ---------- Renderização Dinâmica do Passo 4 (Apenas Campos Variáveis do Modelo) ---------- */
@@ -1575,15 +1664,45 @@
     bindPartyEvents('ativo');
     bindPartyEvents('passivo');
 
-    // Ouvinte
+    // Ouvinte (Acadêmicos de Direito)
     $('ouvinteToggle').addEventListener('change', e => {
       state.ouvinte.ativo = e.target.checked;
       renderOuvinteUI();
       saveDraftToSession();
-      if (e.target.checked) setTimeout(() => $('ouvinteNomes').focus(), 20);
+      if (e.target.checked) setTimeout(() => $('ouvinteNome').focus(), 20);
     });
-    $('ouvinteNomes').addEventListener('input', e => {
-      state.ouvinte.nomes = e.target.value;
+    $('ouvinteTabsBar').addEventListener('click', e => {
+      const addBtn = e.target.closest('[data-add-ouvinte]');
+      if (addBtn) {
+        addOuvinte();
+        return;
+      }
+      const remBtn = e.target.closest('[data-remove-ouvinte]');
+      if (remBtn) {
+        e.stopPropagation();
+        removeOuvinte(Number(remBtn.dataset.removeOuvinte));
+        return;
+      }
+      const tab = e.target.closest('[data-select-ouvinte]');
+      if (tab) {
+        state.ouvinte.activeIdx = Number(tab.dataset.selectOuvinte);
+        renderOuvinteUI();
+        saveDraftToSession();
+      }
+    });
+    $('ouvinteNome').addEventListener('input', e => {
+      getActiveOuvinte().nome = e.target.value;
+      renderOuvinteTabs();
+      saveDraftToSession();
+    });
+    $('ouvinteCpf').addEventListener('input', e => {
+      const masked = U.maskCPF(e.target.value);
+      e.target.value = masked;
+      getActiveOuvinte().cpf = masked;
+      saveDraftToSession();
+    });
+    $('ouvinteMatricula').addEventListener('input', e => {
+      getActiveOuvinte().matricula = e.target.value;
       saveDraftToSession();
     });
 

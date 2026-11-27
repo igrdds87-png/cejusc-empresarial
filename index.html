@@ -699,13 +699,29 @@
                 <label class="switch-row" for="ouvinteToggle">
                   <div>
                     <span class="switch-title">Ouvinte (Acadêmico de Direito)</span>
-                    <span class="switch-sub">Registrar acompanhamento para fins acadêmicos/estágio</span>
+                    <span class="switch-sub">Registrar acompanhamento de acadêmicos(as) de Direito</span>
                   </div>
                   <input type="checkbox" id="ouvinteToggle" class="switch-input" />
                   <span class="switch-slider" aria-hidden="true"></span>
                 </label>
                 <div id="ouvinteInputWrap" class="sub-fields hidden">
-                  <input type="text" id="ouvinteNomes" class="control" placeholder="Nome completo do(s) ouvinte(s)..." />
+                  <div class="party-tabs-bar" id="ouvinteTabsBar" aria-label="Acadêmicos de Direito"></div>
+
+                  <div class="field">
+                    <label for="ouvinteNome">Nome do(a) Acadêmico(a) de Direito (CAIXA ALTA no termo)</label>
+                    <input type="text" id="ouvinteNome" class="control" placeholder="Ex.: JOSÉ ANTÔNIO DA SILVA" />
+                  </div>
+
+                  <div class="form-row form-row-2">
+                    <div class="field">
+                      <label for="ouvinteCpf">CPF (opcional)</label>
+                      <input type="text" id="ouvinteCpf" class="control" placeholder="000.000.000-00" />
+                    </div>
+                    <div class="field">
+                      <label for="ouvinteMatricula">Matrícula (opcional)</label>
+                      <input type="text" id="ouvinteMatricula" class="control" placeholder="Ex.: 202400123" />
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
