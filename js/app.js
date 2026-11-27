@@ -1737,9 +1737,66 @@
     });
   }
 
+  /* ---------- Neve Natalina Minimalista (Exclusiva da Tela Inicial) ---------- */
+  function initLandingHolidaySnow() {
+    const container = $('landingSnowLayer');
+    if (!container || container.childElementCount > 0) return;
+
+    const FLAKE_SVG =
+      '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">' +
+        '<line x1="6" y1="1.2" x2="6" y2="10.8"/>' +
+        '<line x1="1.8" y1="3.6" x2="10.2" y2="8.4"/>' +
+        '<line x1="10.2" y1="3.6" x2="1.8" y2="8.4"/>' +
+      '</svg>';
+
+    const COUNT = 22;
+    const frag = document.createDocumentFragment();
+
+    for (let i = 0; i < COUNT; i++) {
+      const particle = document.createElement('span');
+      const isFlake = i % 3 === 0;
+      const isBlueTint = i % 2 === 1;
+      particle.className = `snow-particle${isBlueTint ? ' tint-blue' : ''}`;
+
+      // Distribuição estratificada pela largura para evitar aglomerações
+      const slot = ((i + 0.5) / COUNT) * 96 + 2;
+      const jitter = (Math.random() - 0.5) * 3.2;
+      const xPct = Math.min(98, Math.max(2, slot + jitter));
+
+      const size = isFlake
+        ? (6.5 + Math.random() * 3.5).toFixed(1)
+        : (2.8 + Math.random() * 2.6).toFixed(1);
+      const opacity = (0.35 + Math.random() * 0.30).toFixed(2);
+      const duration = (11 + Math.random() * 9).toFixed(2);
+      const delay = (-Math.random() * Number(duration)).toFixed(2);
+      const sway = (12 + Math.random() * 18).toFixed(1);
+      const swayDur = (4.2 + Math.random() * 3.8).toFixed(2);
+      const swayDelay = (-Math.random() * Number(swayDur)).toFixed(2);
+
+      particle.style.setProperty('--snow-x', `${xPct.toFixed(2)}%`);
+      particle.style.setProperty('--snow-size', `${size}px`);
+      particle.style.setProperty('--snow-opacity', opacity);
+      particle.style.setProperty('--snow-duration', `${duration}s`);
+      particle.style.setProperty('--snow-delay', `${delay}s`);
+      particle.style.setProperty('--snow-sway', `${sway}px`);
+      particle.style.setProperty('--snow-sway-duration', `${swayDur}s`);
+      particle.style.setProperty('--snow-sway-delay', `${swayDelay}s`);
+
+      const glyph = document.createElement('span');
+      glyph.className = `snow-glyph ${isFlake ? 'snow-glyph--flake' : 'snow-glyph--dot'}`;
+      if (isFlake) glyph.innerHTML = FLAKE_SVG;
+
+      particle.appendChild(glyph);
+      frag.appendChild(particle);
+    }
+
+    container.appendChild(frag);
+  }
+
   /* ---------- Inicialização ---------- */
   function init() {
     applyTheme(getSavedTheme());
+    initLandingHolidaySnow();
     populateStaticSelects();
 
     const restored = loadDraftFromSession();
