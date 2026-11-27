@@ -462,42 +462,15 @@ html, body {
   transform: translateX(3px);
 }
 
-.app-footer {
+/* Assinatura Editorial Minimalista — Padronizada em Todas as Telas */
+.editorial-footer {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #334155;
-  letter-spacing: 0.02em;
+  gap: 9px;
+  pointer-events: none;
   user-select: none;
-}
-
-[data-theme="dark"] .app-footer {
-  color: #cbd5e1;
-}
-
-.footer-origin {
-  font-weight: 700;
-  color: #005eb8;
-}
-
-[data-theme="dark"] .footer-origin {
-  color: #60a5fa;
-}
-
-.footer-flag {
-  width: 17px;
-  height: 12px;
-  border-radius: 2px;
-  object-fit: cover;
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.15);
-  flex-shrink: 0;
-}
-
-[data-theme="dark"] .footer-flag {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
 .landing-footer {
@@ -506,13 +479,6 @@ html, body {
   left: 0;
   right: 0;
   z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  pointer-events: none;
-  user-select: none;
 }
 
 .landing-footer-rule {
@@ -598,18 +564,14 @@ html, body {
 .lobby-footer {
   position: relative;
   z-index: 2;
-  margin-top: 22px;
+  margin-top: 24px;
 }
 
 .workbench-footer {
   flex-shrink: 0;
+  gap: 6px;
   padding: 6px 24px 10px;
   background: var(--bg);
-}
-
-.footer-dot {
-  margin: 0 2px;
-  opacity: 0.65;
 }
 
 /* ==========================================================================
