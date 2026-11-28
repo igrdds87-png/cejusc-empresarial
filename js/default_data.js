@@ -129,79 +129,8 @@
 
   const HORARIOS_PAUTA = HORARIOS_MANHA.concat(HORARIOS_TARDE);
 
-  // Modelos Oficiais de Desfecho (10 modelos)
-  const MODELOS_DESFECHO = [
-    {
-      id: 'acordo_conhecimento',
-      titulo: 'Acordo — Conhecimento',
-      subtitulo: 'Homologação com extinção (art. 487, III, b, CPC c/c art. 22, Lei 9.099/95)',
-      tipoDecisao: 'SENTENÇA',
-      fase: 'conhecimento'
-    },
-    {
-      id: 'acordo_execucao',
-      titulo: 'Acordo — Execução',
-      subtitulo: 'Homologação com arquivamento independente de intimação',
-      tipoDecisao: 'SENTENÇA',
-      fase: 'execucao'
-    },
-    {
-      id: 'redesignacao_novo_endereco',
-      titulo: 'Redesignação / Novo Endereço',
-      subtitulo: 'Nova data pela Secretaria com mandado no endereço indicado ou prazo',
-      tipoDecisao: 'DESPACHO',
-      fase: null
-    },
-    {
-      id: 'revelia_art20',
-      titulo: 'Revelia — Art. 20 (Lei 9.099/95)',
-      subtitulo: 'Decretação de revelia com conclusão para sentença ou AIJ',
-      tipoDecisao: 'DESPACHO',
-      fase: null
-    },
-    {
-      id: 'consulta_secretaria',
-      titulo: 'Consulta à Secretaria',
-      subtitulo: 'Mandado pendente de devolução ou Carta Precatória',
-      tipoDecisao: 'DESPACHO',
-      fase: null
-    },
-    {
-      id: 'indeferimento_pesquisa_eleusa',
-      titulo: 'Indeferimento Pesquisa de Endereço (Dra. Eleusa)',
-      subtitulo: 'Prazo de 15 dias sob pena de extinção (art. 20, § 4º, Res. 001/96)',
-      tipoDecisao: 'DESPACHO',
-      fase: null
-    },
-    {
-      id: 'extincao_art51',
-      titulo: 'Extinção — Art. 51, I (Ausência da Autora)',
-      subtitulo: 'Extinção sem resolução do mérito por ausência injustificada',
-      tipoDecisao: 'SENTENÇA',
-      fase: null
-    },
-    {
-      id: 'obito',
-      titulo: 'Falecimento / Óbito',
-      subtitulo: 'Providência diante da notícia ou certidão de óbito da parte passiva',
-      tipoDecisao: 'DESPACHO',
-      fase: null
-    },
-    {
-      id: 'empresa_baixada',
-      titulo: 'Empresa Baixada',
-      subtitulo: 'Providência diante da baixa cadastral da empresa requerida/executada',
-      tipoDecisao: 'DESPACHO',
-      fase: null
-    },
-    {
-      id: 'infrutifera',
-      titulo: 'Audiência Infrutífera',
-      subtitulo: 'Sem composição amigável — devolução à Vara de origem',
-      tipoDecisao: 'DESPACHO',
-      fase: null
-    }
-  ];
+  // Modelos Oficiais de Desfecho — preenchido automaticamente por modelos/catalogo_modelos.js
+  const MODELOS_DESFECHO = [];
 
   // Motivos de Ausência — Polo Ativo
   const AUSENCIA_ATIVO_OPCOES = [

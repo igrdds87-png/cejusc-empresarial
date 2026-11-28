@@ -441,122 +441,10 @@
     return paragraphs;
   }
 
-  /* ---------- Construção dos 10 Modelos Oficiais de Desfecho ---------- */
-  function buildAcordoBlocks(state, roles, juizTrans, isExec) {
-    const U = getUtils();
-    const v = state.variaveis || {};
-    const blocks = [];
-
-    const valorTotalNum = U.parseBRL(v.acordoValorTotal);
-    const qtdParcelas = v.acordoParcelamento === 'unica' ? 1 : (parseInt(v.acordoQtdParcelas, 10) || 1);
-    let valorParcelaNum = U.parseBRL(v.acordoValorParcela);
-    if (valorParcelaNum === null && valorTotalNum !== null && qtdParcelas > 0) {
-      valorParcelaNum = Math.round((valorTotalNum / qtdParcelas) * 100) / 100;
-    }
-
-    const dataPrimInfo = U.parseDateStringToInfo(v.acordoDataPrimeira);
-    const diaSub = parseInt(v.acordoDiaDemais, 10) || (dataPrimInfo ? dataPrimInfo.dia : null);
-    const diaSubStr = diaSub ? String(diaSub).padStart(2, '0') : '';
-
-    const multaPct = parseInt(v.acordoMulta, 10) || 10;
-    const diasAtraso = parseInt(v.acordoAtrasoDias, 10) || 5;
-
-    const passivoCap = roles.passivoArtigo.charAt(0).toUpperCase() + roles.passivoArtigo.slice(1);
-    const verboPagar = roles.pluralPassivo ? 'pagarão' : 'pagará';
-    const frases = [];
-
-    // Valor e forma de parcelamento (sem nunca emitir [PLACEHOLDERS])
-    let fraseValor = `As partes firmaram o seguinte acordo: ${passivoCap} ${verboPagar} ${roles.aoAtivo}`;
-    if (valorTotalNum !== null) {
-      fraseValor += ` o valor total de ${U.formatValorCompleto(valorTotalNum)}`;
-    } else {
-      fraseValor += ' o valor ajustado entre as partes';
-    }
-
-    if (qtdParcelas === 1) {
-      if (valorParcelaNum !== null && valorTotalNum === null) {
-        fraseValor += ` em parcela única no valor de ${U.formatValorCompleto(valorParcelaNum)}.`;
-      } else {
-        fraseValor += ' em parcela única.';
-      }
-      if (dataPrimInfo) {
-        fraseValor += ` A parcela vencerá em ${dataPrimInfo.extenso}.`;
-      }
-    } else {
-      const qtdStr = U.formatNumeroComExtenso(qtdParcelas, true);
-      if (valorParcelaNum !== null) {
-        fraseValor += `, em ${qtdStr} parcelas mensais e sucessivas no valor de ${U.formatValorCompleto(valorParcelaNum)} cada.`;
-      } else {
-        fraseValor += `, em ${qtdStr} parcelas mensais e sucessivas.`;
-      }
-      if (dataPrimInfo && diaSubStr) {
-        fraseValor += ` A primeira parcela vencerá em ${dataPrimInfo.extenso} e as demais no dia ${diaSubStr} dos meses subsequentes.`;
-      } else if (dataPrimInfo) {
-        fraseValor += ` A primeira parcela vencerá em ${dataPrimInfo.extenso} e as demais nos meses subsequentes.`;
-      }
-    }
-    frases.push(fraseValor);
-
-    // Forma de pagamento
-    const forma = v.acordoFormaPagamento || 'pix';
-    const pixChave = String(v.acordoPixChave || '').trim();
-    const dadosBanc = String(v.acordoDadosBancarios || '').trim();
-
-    if (forma === 'pix') {
-      frases.push(
-        pixChave
-          ? `O pagamento será realizado diretamente ${roles.aoAtivo} por meio de transferência bancária via chave PIX: ${pixChave}.`
-          : `O pagamento será realizado diretamente ${roles.aoAtivo} por meio de transferência bancária via PIX.`
-      );
-    } else if (forma === 'boleto') {
-      frases.push(`O pagamento será realizado diretamente ${roles.aoAtivo} por meio de boleto bancário.`);
-    } else if (forma === 'transferencia') {
-      frases.push(
-        dadosBanc
-          ? `O pagamento será realizado diretamente ${roles.aoAtivo} por meio de transferência bancária (${dadosBanc}).`
-          : `O pagamento será realizado diretamente ${roles.aoAtivo} por meio de transferência bancária.`
-      );
-    } else {
-      frases.push(`O pagamento será realizado diretamente ${roles.aoAtivo}.`);
-    }
-
-    // Cláusula extra opcional
-    const obsExtra = String(v.acordoObservacao || '').trim();
-    if (obsExtra) {
-      frases.push(obsExtra.endsWith('.') ? obsExtra : obsExtra + '.');
-    }
-
-    // Quitação e cláusula penal
-    frases.push(
-      `Com a quitação do acordo, haverá quitação restrita ao objeto da presente ${roles.tipoAcao}, nada mais sendo devido ${roles.peloPassivo} em relação à dívida cobrada.`
-    );
-    frases.push(
-      `Havendo descumprimento do acordo ou atraso superior a ${U.formatQuantidadeExtenso(diasAtraso, 'dia', 'dias', false)} no pagamento de qualquer parcela, incidirá multa de ${U.formatPercentualExtenso(multaPct)} sobre o saldo devedor, ocorrendo o vencimento antecipado das demais parcelas e o prosseguimento da ${roles.tipoAcao}.`
-    );
-
-    blocks.push(frases.join(' '));
-
-    // Sentença Homologatória (SEM "II - SENTENÇA:")
-    blocks.push(`**Em seguida, ${juizTrans} proferiu a seguinte SENTENÇA:**`);
-    if (isExec) {
-      const exeqDestino = roles.pluralAtivo
-        ? (roles.gA === 'o' ? 'aos Exequentes' : 'às Exequentes')
-        : (roles.gA === 'o' ? 'ao Exequente' : 'à Exequente');
-      blocks.push(
-        `Homologo, para que surta seus jurídicos e legais efeitos, o Acordo celebrado entre as partes. Considerando que o cumprimento do acordo ocorrerá por pagamento diretamente ${exeqDestino}, arquivem-se os autos, independente de intimação.`
-      );
-    } else {
-      blocks.push(
-        "Homologo, para que surta seus jurídicos e legais efeitos, o Acordo celebrado entre as partes, extinguindo o feito com resolução do mérito, nos termos do art. 487, inciso III, alínea 'b', do CPC c/c o art. 22 da Lei nº 9.099/1995. Dou esta por publicada em audiência e as presentes intimadas. Arquive-se."
-      );
-    }
-
-    return blocks;
-  }
-
+  /* ---------- Construção dos Modelos Oficiais de Desfecho (via pasta modelos/) ---------- */
   function buildDecisionBlocks(state, roles, team, ativos, passivos) {
     const U = getUtils();
-    const modelo = state.modelo;
+    const catalogo = global.CejuscModelos;
     const v = state.variaveis || {};
     const juizTrans = team.juizGenero === 'M' ? 'o MM. Juiz' : 'a MMª Juíza';
     const firstAtivoWithAdv = ativos.find(a => (a.temAdv && String(a.advNome || '').trim()) || (!a.presente && a.ausenciaMotivo === 'so_advogado'));
@@ -565,169 +453,35 @@
     const porMeioAdv = temAdvAtivo ? `, por meio ${advRefAtivo},` : '';
     const firstPassivoCert = (passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
 
-    const intimeAtivo = roles.pluralAtivo ? `intimem-se ${roles.ativoArtigo}` : `intime-se ${roles.ativoArtigo}`;
-    const verboIndique = roles.pluralAtivo ? 'indiquem' : 'indique';
-    const verboManifeste = roles.pluralAtivo ? 'manifestem-se' : 'manifeste-se';
-    const verboPromova = roles.pluralAtivo ? 'promovam' : 'promova';
-    const verboRequeira = roles.pluralAtivo ? 'requeiram' : 'requerendo';
-    const verboComprovou = roles.pluralAtivo ? 'não comprovaram' : 'não comprovou';
-    const verboPossui = roles.pluralAtivo ? 'não possuem' : 'não possui';
-    const verboRequereu = roles.pluralAtivo ? 'requereram' : 'requereu';
+    const ctx = {
+      state,
+      v,
+      U,
+      roles,
+      team,
+      ativos,
+      passivos,
+      juizTrans,
+      temAdvAtivo,
+      advRefAtivo,
+      porMeioAdv,
+      firstPassivoCert,
+      intimeAtivo: roles.pluralAtivo ? `intimem-se ${roles.ativoArtigo}` : `intime-se ${roles.ativoArtigo}`,
+      verboIndique: roles.pluralAtivo ? 'indiquem' : 'indique',
+      verboManifeste: roles.pluralAtivo ? 'manifestem-se' : 'manifeste-se',
+      verboPromova: roles.pluralAtivo ? 'promovam' : 'promova',
+      verboComprovou: roles.pluralAtivo ? 'não comprovaram' : 'não comprovou',
+      verboPossui: roles.pluralAtivo ? 'não possuem' : 'não possui',
+      verboRequereu: roles.pluralAtivo ? 'requereram' : 'requereu'
+    };
 
-    // 1. Acordo — Conhecimento
-    if (modelo === 'acordo_conhecimento') {
-      return buildAcordoBlocks(state, roles, juizTrans, false);
+    const modeloObj = catalogo && catalogo.getById(state.modelo);
+    if (modeloObj && typeof modeloObj.gerar === 'function') {
+      return modeloObj.gerar(ctx);
     }
-
-    // 2. Acordo — Execução
-    if (modelo === 'acordo_execucao') {
-      return buildAcordoBlocks(state, roles, juizTrans, true);
-    }
-
-    // 3. Redesignação / Novo Endereço
-    if (modelo === 'redesignacao_novo_endereco') {
-      const blocks = [`**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`];
-      if (v.redesigTipo === 'prazo_endereco') {
-        const dias = parseInt(v.redesigPrazoDias, 10) || 5;
-        const prazoStr = U.formatQuantidadeExtenso(dias, 'dia', 'dias', false);
-        blocks.push(
-          `Considerando a certidão negativa de citação/intimação, ${intimeAtivo}${porMeioAdv} para que, no prazo de ${prazoStr}, ${verboIndique} novo endereço para citação ${roles.doPassivo}, sob pena de extinção do feito sem resolução do mérito.`
-        );
-      } else {
-        const end = String(v.redesigEndereco || '').trim();
-        const endInfo = end ? ` (${end})` : '';
-        const intAdv = temAdvAtivo ? ` por meio ${advRefAtivo}` : '';
-        blocks.push(
-          `Defiro o pedido. Redesigno a sessão de conciliação para nova data a ser designada pela Secretaria, expedindo-se mandado de citação/intimação para ${roles.passivoArtigo} no endereço indicado nos autos${endInfo}, intimando-se ${roles.ativoArtigo}${intAdv}.`
-        );
-      }
-      return blocks;
-    }
-
-    // 4. Revelia — Art. 20 (Lei 9.099/95)
-    if (modelo === 'revelia_art20') {
-      const certId = String(v.reveliaCertId || firstPassivoCert || '').trim();
-      const idRef = certId ? ` (ID ${certId})` : '';
-      const cit = roles.pluralPassivo
-        ? (roles.gP === 'o' ? 'citados/intimados' : 'citadas/intimadas')
-        : (roles.gP === 'o' ? 'citado/intimado' : 'citada/intimada');
-      const deixou = roles.pluralPassivo ? 'deixaram' : 'deixou';
-      const expondo = roles.pluralPassivo ? 'expondo-se' : 'expondo-se';
-      const blocks = [`**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`];
-      if (v.reveliaProvas === 'com_provas') {
-        blocks.push(
-          `Decreto a revelia ${roles.doPassivo}, tendo em vista que, devidamente ${cit}${idRef}, ${deixou} de comparecer injustificadamente à presente audiência, ${expondo} aos efeitos da revelia, nos termos do art. 20 da Lei nº 9.099/95. Considerando o interesse na produção de provas, devolvam-se os autos à Vara de origem para designação de audiência de instrução e julgamento, oportunidade em que as partes serão intimadas.`
-        );
-      } else {
-        blocks.push(
-          `Decreto a revelia ${roles.doPassivo}, tendo em vista que, devidamente ${cit}${idRef}, ${deixou} de comparecer injustificadamente à presente audiência, ${expondo} aos efeitos da revelia, nos termos do art. 20 da Lei nº 9.099/95. Tendo em vista que ${roles.ativoArtigo} ${verboPossui} mais provas a produzir e ${verboRequereu} o julgamento antecipado da lide, venham-me os autos conclusos para sentença, da qual as partes serão oportunamente intimadas.`
-        );
-      }
-      return blocks;
-    }
-
-    // 5. Consulta à Secretaria
-    if (modelo === 'consulta_secretaria') {
-      const blocks = [`**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`];
-      if (v.consultaTipo === 'precatoria') {
-        const precId = String(v.consultaPrecatoriaId || '').trim();
-        const idRef = precId ? ` (ID ${precId})` : '';
-        blocks.push(
-          `Consulte a Secretaria acerca do cumprimento da Carta Precatória${idRef} junto ao Juízo deprecado. Após, venham-me os autos conclusos.`
-        );
-      } else {
-        blocks.push(
-          `Certifique a Secretaria acerca do cumprimento do mandado de citação/intimação expedido em desfavor ${roles.doPassivo}. Restando positiva a diligência, conclusos para sentença com apreciação do pedido de revelia. Caso negativa a diligência, ${intimeAtivo} para que, no prazo de 05 (cinco) dias, ${verboIndique} novo endereço para citação, sob pena de extinção do feito sem resolução do mérito.`
-        );
-      }
-      return blocks;
-    }
-
-    // 6. Indeferimento Pesquisa de Endereço (Diretriz Dra. Eleusa)
-    if (modelo === 'indeferimento_pesquisa_eleusa') {
-      const dias = parseInt(v.pesquisaPrazoDias, 10) || 15;
-      const prazoStr = U.formatQuantidadeExtenso(dias, 'dia', 'dias', false);
-      const blocks = [`**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`];
-      blocks.push(
-        `Indefiro o pedido de pesquisa de endereço, por ora, considerando que ${roles.ativoArtigo} ${verboComprovou} nos autos o esgotamento dos meios próprios de busca. ${intimeAtivo.charAt(0).toUpperCase() + intimeAtivo.slice(1)}${porMeioAdv} para fornecer o endereço atualizado ${roles.doPassivo} no prazo de ${prazoStr}, sob pena de extinção do feito sem resolução do mérito, nos termos do art. 20, § 4º, da Resolução nº 001/96 do Conselho Superior dos Juizados Especiais do TJAP.`
-      );
-      return blocks;
-    }
-
-    // 7. Extinção — Art. 51, I
-    if (modelo === 'extincao_art51') {
-      const intim = roles.pluralAtivo
-        ? (roles.gA === 'o' ? 'intimados' : 'intimadas')
-        : (roles.gA === 'o' ? 'intimado' : 'intimada');
-      const pron = roles.pluralAtivo
-        ? (roles.gA === 'o' ? 'condenando-os' : 'condenando-as')
-        : (roles.gA === 'o' ? 'condenando-o' : 'condenando-a');
-      let custas = `, ${pron} nas custas processuais, se aplicável`;
-      if (v.extincaoCustas === 'sem_custas') custas = ', sem condenação em custas processuais';
-      else if (v.extincaoCustas === 'com_custas') custas = `, ${pron} ao pagamento das custas processuais`;
-
-      const blocks = [`**Em seguida, ${juizTrans} proferiu a seguinte SENTENÇA:**`];
-      blocks.push(
-        `Em face da ausência injustificada ${roles.doAtivo}, devidamente ${intim}, julgo extinto o processo sem resolução do mérito, com fulcro no art. 51, inciso I, da Lei nº 9.099/95${custas}. Publique-se. Após o trânsito em julgado, arquive-se.`
-      );
-      return blocks;
-    }
-
-    // 8. Óbito / Falecimento
-    if (modelo === 'obito') {
-      const certId = String(v.obitoCertId || firstPassivoCert || '').trim();
-      const idRef = certId ? ` (ID ${certId})` : '';
-      const acao = v.obitoAcao || 'suspensao_15';
-
-      if (acao === 'extincao_obito') {
-        return [
-          `**Em seguida, ${juizTrans} proferiu a seguinte SENTENÇA:**`,
-          `Considerando o falecimento ${roles.doPassivo}${idRef} e a incompatibilidade do prosseguimento com o rito dos Juizados Especiais, julgo extinto o processo sem resolução do mérito, nos termos do art. 51 da Lei nº 9.099/95. Publique-se. Após o trânsito em julgado, arquive-se.`
-        ];
-      }
-      if (acao === 'vara_origem') {
-        return [
-          `**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`,
-          `Considerando a notícia de falecimento ${roles.doPassivo}${idRef}, devolvam-se os autos à Vara de origem para apreciação e deliberação acerca do prosseguimento do feito.`
-        ];
-      }
-      return [
-        `**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`,
-        `Considerando a notícia de falecimento ${roles.doPassivo}${idRef}, suspendo o curso do processo e determino a intimação ${roles.doAtivo}${porMeioAdv} para que, no prazo de 15 (quinze) dias, ${verboManifeste} nos autos e ${verboPromova} a regularização do polo passivo ou ${roles.pluralAtivo ? 'requeiram o que entenderem' : 'requeira o que entender'} de direito, sob pena de extinção do feito sem resolução do mérito.`
-      ];
-    }
-
-    // 9. Empresa Baixada
-    if (modelo === 'empresa_baixada') {
-      const certId = String(v.baixadaCertId || firstPassivoCert || '').trim();
-      const idRef = certId ? ` (ID ${certId})` : '';
-      const acao = v.baixadaAcao || 'manifestacao_5';
-      const blocks = [`**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`];
-
-      if (acao === 'vara_origem') {
-        blocks.push(
-          `Considerando a informação de baixa cadastral ${roles.doPassivo}${idRef}, devolvam-se os autos à Vara de origem para análise e deliberação acerca do prosseguimento do feito.`
-        );
-      } else if (acao === 'manifestacao_15') {
-        blocks.push(
-          `Considerando a informação de baixa cadastral ${roles.doPassivo}${idRef}, ${intimeAtivo}${porMeioAdv} para que, no prazo de 15 (quinze) dias, ${verboManifeste} sobre o prosseguimento do feito, sob pena de extinção sem resolução do mérito.`
-        );
-      } else {
-        blocks.push(
-          `Considerando a informação de baixa cadastral ${roles.doPassivo}${idRef}, ${intimeAtivo}${porMeioAdv} para que, no prazo de 05 (cinco) dias, ${verboManifeste} sobre o prosseguimento do feito, sob pena de extinção sem resolução do mérito.`
-        );
-      }
-      return blocks;
-    }
-
-    // 10. Audiência Infrutífera
-    const obsInf = String(v.infrutiferaObs || '').trim();
-    const introInf = obsInf
-      ? `As partes não chegaram a uma composição amigável. ${obsInf.endsWith('.') ? obsInf : obsInf + '.'}`
-      : 'As partes não chegaram a uma composição amigável, requerendo o regular prosseguimento do feito.';
 
     return [
-      introInf,
+      'As partes não chegaram a uma composição amigável, requerendo o regular prosseguimento do feito.',
       `**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`,
       'Tendo em vista que não houve acordo entre as partes, devolvam-se os autos à Vara de origem para regular prosseguimento do feito, oportunidade em que as partes serão devidamente intimadas.'
     ];
