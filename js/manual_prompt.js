@@ -213,42 +213,18 @@
 
   function buildAtivoInlineManifestation(state, roles, party) {
     const U = getUtils();
-    const modelo = state.modelo;
-    const v = state.variaveis || {};
     const isAtivoPresente = party.presente || (!party.presente && party.ausenciaMotivo === 'so_advogado');
-
     if (!isAtivoPresente) return '';
 
-    if (modelo === 'revelia_art20') {
-      const naoComp = roles.pluralPassivo ? 'o seu não comparecimento injustificado à sessão' : 'o seu não comparecimento injustificado à sessão';
-      if (v.reveliaProvas === 'com_provas') {
-        return `solicitando a decretação da revelia ${roles.doPassivo}, visto ${naoComp}, manifestando interesse na produção de provas`;
-      }
-      return `solicitando a decretação da revelia ${roles.doPassivo}, visto ${naoComp}, bem como o julgamento antecipado da lide, por não possuir mais provas a produzir`;
-    }
-
-    if (modelo === 'consulta_secretaria') {
-      if (v.consultaTipo === 'precatoria') {
-        return 'requerendo consulta à Secretaria acerca do cumprimento da Carta Precatória junto ao Juízo deprecado';
-      }
-      return `requerendo consulta à Secretaria acerca do cumprimento do mandado de citação/intimação, com decretação da revelia ${roles.doPassivo} caso positiva a diligência ou concessão de prazo para indicação de novo endereço caso negativa`;
-    }
-
-    if (modelo === 'indeferimento_pesquisa_eleusa') {
-      const sis = String(v.pesquisaSistemas || '').trim();
-      return `requerendo pesquisa de endereço ${roles.doPassivo}${sis ? ` via ${sis}` : ' nos sistemas conveniados'}`;
-    }
-
-    if (modelo === 'redesignacao_novo_endereco') {
-      if (v.redesigTipo === 'prazo_endereco') {
-        const dias = parseInt(v.redesigPrazoDias, 10) || 5;
-        return `requerendo o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para indicação de novo endereço ${roles.doPassivo}`;
-      }
-      const petId = String(v.redesigPetId || '').trim();
-      if (petId) {
-        return `que peticionou no ID ${petId}, requerendo a redesignação da audiência de conciliação e expedição de mandado de citação/intimação para ${roles.passivoArtigo} no novo endereço indicado`;
-      }
-      return `requerendo a redesignação da audiência de conciliação e expedição de mandado de citação/intimação para ${roles.passivoArtigo} no novo endereço indicado`;
+    const modeloObj = global.CejuscModelos && global.CejuscModelos.getById(state.modelo);
+    if (modeloObj && typeof modeloObj.manifestacaoAtivo === 'function') {
+      return modeloObj.manifestacaoAtivo({
+        state,
+        v: state.variaveis || {},
+        U,
+        roles,
+        party
+      }) || '';
     }
 
     return '';

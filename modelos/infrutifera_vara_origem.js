@@ -1,5 +1,5 @@
 /* ==========================================================================
-   modelos/infrutifera.js — Audiência Infrutífera (Sem Acordo)
+   modelos/infrutifera_vara_origem.js — Infrutífera (Devolução à Vara de Origem)
    Sem composição amigável — devolução dos autos à Vara de origem
    ========================================================================== */
 
@@ -8,8 +8,9 @@
 
   global.CejuscModelos.register({
     id: 'infrutifera',
-    titulo: 'Audiência Infrutífera',
-    subtitulo: 'Sem composição amigável — devolução à Vara de origem',
+    categoria: '2. Sem Acordo / Infrutífera',
+    titulo: 'Infrutífera — Devolução à Vara de Origem',
+    subtitulo: 'Sem composição amigável — devolução à Vara de origem para prosseguimento',
     tipoDecisao: 'DESPACHO',
     fase: null,
 

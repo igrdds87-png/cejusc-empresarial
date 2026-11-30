@@ -8,10 +8,17 @@
 
   global.CejuscModelos.register({
     id: 'indeferimento_pesquisa_eleusa',
+    categoria: '3. Citação, Redesignação e Pesquisa de Endereço',
     titulo: 'Indeferimento Pesquisa de Endereço (Dra. Eleusa)',
     subtitulo: 'Prazo de 15 dias sob pena de extinção (art. 20, § 4º, Res. 001/96)',
     tipoDecisao: 'DESPACHO',
     fase: null,
+
+    manifestacaoAtivo(ctx) {
+      const { v, roles } = ctx;
+      const sis = String(v.pesquisaSistemas || '').trim();
+      return `requerendo pesquisa de endereço ${roles.doPassivo}${sis ? ` via ${sis}` : ' nos sistemas conveniados'}`;
+    },
 
     gerar(ctx) {
       const {

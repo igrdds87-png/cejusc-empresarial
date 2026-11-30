@@ -2,8 +2,9 @@
    modelos/catalogo_modelos.js — Catálogo Central de Modelos de Termos
    CEJUSC Empresarial (TJAP • SEBRAE/AP)
    --------------------------------------------------------------------------
-   Centraliza o registro de todos os modelos da pasta modelos/ e mantém
-   sincronizado CejuscData.MODELOS_DESFECHO automaticamente.
+   Centraliza o registro de todos os 14 modelos da pasta modelos/, mantém
+   CejuscData.MODELOS_DESFECHO sincronizado com suas categorias e fornece
+   blocos reutilizáveis (cláusulas de acordo e prazo de carta/substabelecimento).
    ========================================================================== */
 
 (function (global) {
@@ -16,10 +17,11 @@
     if (global.CejuscData) {
       global.CejuscData.MODELOS_DESFECHO = listaModelos.map(m => ({
         id: m.id,
+        categoria: m.categoria || 'Outros',
         titulo: m.titulo,
         subtitulo: m.subtitulo,
         tipoDecisao: m.tipoDecisao,
-        fase: m.fase
+        fase: m.fase || null
       }));
     }
   }
@@ -42,6 +44,19 @@
 
   function getAll() {
     return listaModelos.slice();
+  }
+
+  /* ---------- Cláusula Opcional de Prazo para Carta de Preposição / Substabelecimento ---------- */
+  function buildPrazoDocumentoClause(ctx, tipoDoc, diasCustom) {
+    const { U, roles } = ctx;
+    const dias = parseInt(diasCustom, 10) || 5;
+    const prazoStr = U.formatQuantidadeExtenso(dias, 'dia', 'dias', false);
+    const nomeDoc = tipoDoc === 'substabelecimento' ? 'substabelecimento' : 'Carta de Preposição';
+
+    return (
+      `Defiro o pedido. Concedo o prazo de ${prazoStr} ${roles.aoAtivo} para apresentar ${nomeDoc}, ` +
+      `sob pena de EXTINÇÃO processual sem resolução do mérito, com fundamento no artigo 51, inciso I, da Lei nº 9.099/95.`
+    );
   }
 
   /* ---------- Construtor Compartilhado das Cláusulas de Acordo ---------- */
@@ -69,7 +84,7 @@
     const verboPagar = roles.pluralPassivo ? 'pagarão' : 'pagará';
     const frases = [];
 
-    // 1. Valor e parcelamento
+    // 1. Valor e forma de parcelamento
     let fraseValor = `As partes firmaram o seguinte acordo: ${passivoCap} ${verboPagar} ${roles.aoAtivo}`;
     if (valorTotalNum !== null) {
       fraseValor += ` o valor total de ${U.formatValorCompleto(valorTotalNum)}`;
@@ -84,19 +99,19 @@
         fraseValor += ' em parcela única.';
       }
       if (dataPrimInfo) {
-        fraseValor += ` A parcela vencerá em ${dataPrimInfo.extenso}.`;
+        fraseValor += ` A parcela vencerá em ${dataPrimInfo.extenso}, até a quitação integral do débito.`;
       }
     } else {
       const qtdStr = U.formatNumeroComExtenso(qtdParcelas, true);
       if (valorParcelaNum !== null) {
-        fraseValor += `, em ${qtdStr} parcelas mensais e sucessivas no valor de ${U.formatValorCompleto(valorParcelaNum)} cada.`;
+        fraseValor += `, a ser pago em ${qtdStr} parcelas mensais e sucessivas de ${U.formatValorCompleto(valorParcelaNum)} cada.`;
       } else {
-        fraseValor += `, em ${qtdStr} parcelas mensais e sucessivas.`;
+        fraseValor += `, a ser pago em ${qtdStr} parcelas mensais e sucessivas.`;
       }
       if (dataPrimInfo && diaSubStr) {
-        fraseValor += ` A primeira parcela vencerá em ${dataPrimInfo.extenso} e as demais no dia ${diaSubStr} dos meses subsequentes.`;
+        fraseValor += ` A primeira parcela vencerá em ${dataPrimInfo.extenso}, e as demais no dia ${diaSubStr} dos meses subsequentes, até a quitação integral do débito.`;
       } else if (dataPrimInfo) {
-        fraseValor += ` A primeira parcela vencerá em ${dataPrimInfo.extenso} e as demais nos meses subsequentes.`;
+        fraseValor += ` A primeira parcela vencerá em ${dataPrimInfo.extenso}, e as demais no mesmo dia dos meses subsequentes, até a quitação integral do débito.`;
       }
     }
     frases.push(fraseValor);
@@ -109,22 +124,22 @@
     if (forma === 'pix') {
       frases.push(
         pixChave
-          ? `O pagamento será realizado diretamente ${roles.aoAtivo} por meio de transferência bancária via chave PIX: ${pixChave}.`
-          : `O pagamento será realizado diretamente ${roles.aoAtivo} por meio de transferência bancária via PIX.`
+          ? `Os pagamentos serão realizados diretamente ${roles.aoAtivo} por meio de transferência bancária via chave PIX: ${pixChave}.`
+          : `Os pagamentos serão realizados diretamente ${roles.aoAtivo} por meio de transferência bancária via PIX.`
       );
     } else if (forma === 'boleto') {
-      frases.push(`O pagamento será realizado diretamente ${roles.aoAtivo} por meio de boleto bancário.`);
+      frases.push(`Os pagamentos serão realizados diretamente ${roles.aoAtivo} por meio de boleto bancário.`);
     } else if (forma === 'transferencia') {
       frases.push(
         dadosBanc
-          ? `O pagamento será realizado diretamente ${roles.aoAtivo} por meio de transferência bancária (${dadosBanc}).`
-          : `O pagamento será realizado diretamente ${roles.aoAtivo} por meio de transferência bancária.`
+          ? `Os pagamentos serão realizados diretamente ${roles.aoAtivo} por meio de transferência bancária (${dadosBanc}).`
+          : `Os pagamentos serão realizados diretamente ${roles.aoAtivo} por meio de transferência bancária.`
       );
     } else {
-      frases.push(`O pagamento será realizado diretamente ${roles.aoAtivo}.`);
+      frases.push(`Os pagamentos serão realizados diretamente ${roles.aoAtivo}.`);
     }
 
-    // 3. Cláusula extra opcional
+    // 3. Cláusula adicional opcional
     const obsExtra = String(v.acordoObservacao || '').trim();
     if (obsExtra) {
       frases.push(obsExtra.endsWith('.') ? obsExtra : obsExtra + '.');
@@ -132,13 +147,14 @@
 
     // 4. Quitação e cláusula penal
     frases.push(
-      `Com a quitação do acordo, haverá quitação restrita ao objeto da presente ${roles.tipoAcao}, ` +
-      `nada mais sendo devido ${roles.peloPassivo} em relação à dívida cobrada.`
+      `Com a quitação do presente acordo, nada mais será devido ${roles.peloPassivo} ` +
+      `em relação à dívida objeto da presente ${roles.tipoAcao}.`
     );
     frases.push(
-      `Havendo descumprimento do acordo ou atraso superior a ${U.formatQuantidadeExtenso(diasAtraso, 'dia', 'dias', false)} ` +
-      `no pagamento de qualquer parcela, incidirá multa de ${U.formatPercentualExtenso(multaPct)} sobre o saldo devedor, ` +
-      `ocorrendo o vencimento antecipado das demais parcelas e o prosseguimento da ${roles.tipoAcao}.`
+      `Havendo descumprimento do acordo ou atraso no pagamento de qualquer parcela por mais de ` +
+      `${U.formatQuantidadeExtenso(diasAtraso, 'dia', 'dias', false)} a contar do vencimento, ` +
+      `ocorrerá o vencimento antecipado das demais parcelas da dívida e o prosseguimento da ${roles.tipoAcao}, ` +
+      `com acréscimo de multa de ${U.formatPercentualExtenso(multaPct)} sobre o saldo devedor.`
     );
 
     return frases.join(' ');
@@ -148,6 +164,7 @@
     register,
     getById,
     getAll,
-    buildClausulasAcordo
+    buildClausulasAcordo,
+    buildPrazoDocumentoClause
   };
 })(window);

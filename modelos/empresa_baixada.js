@@ -8,6 +8,7 @@
 
   global.CejuscModelos.register({
     id: 'empresa_baixada',
+    categoria: '5. Suspensão e Casos Especiais',
     titulo: 'Empresa Baixada',
     subtitulo: 'Providência diante da baixa cadastral da empresa requerida/executada',
     tipoDecisao: 'DESPACHO',

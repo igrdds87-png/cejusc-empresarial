@@ -1,6 +1,7 @@
 /* ==========================================================================
    modelos/revelia_art20.js — Revelia (Art. 20 da Lei nº 9.099/95)
-   Decretação de revelia com conclusão para sentença ou envio para AIJ
+   Decretação de revelia com conclusão para Sentença ou AIJ + opcional prazo
+   de 05 dias para apresentação de Substabelecimento ou Carta de Preposição.
    ========================================================================== */
 
 (function (global) {
@@ -8,16 +9,36 @@
 
   global.CejuscModelos.register({
     id: 'revelia_art20',
+    categoria: '4. Revelia e Extinção',
     titulo: 'Revelia — Art. 20 (Lei 9.099/95)',
-    subtitulo: 'Decretação de revelia com conclusão para sentença ou AIJ',
+    subtitulo: 'Decretação de revelia com conclusão para Sentença ou AIJ (+ opcional prazo de documento)',
     tipoDecisao: 'DESPACHO',
     fase: null,
 
+    manifestacaoAtivo(ctx) {
+      const { v, roles } = ctx;
+      const prazoDoc = v.reveliaPrazoDoc || 'nao';
+      const prefixoDoc = prazoDoc === 'substabelecimento'
+        ? 'requerendo o prazo de 05 (cinco) dias para apresentação de substabelecimento nos autos e, em razão da ausência injustificada '
+        : (prazoDoc === 'carta_preposicao'
+          ? 'requerendo o prazo de 05 (cinco) dias para apresentação de Carta de Preposição nos autos e, em razão da ausência injustificada '
+          : 'em razão da ausência injustificada ');
+
+      if (v.reveliaProvas === 'com_provas') {
+        return (
+          `${prefixoDoc}${roles.doPassivo}, solicita a decretação da revelia, ` +
+          `manifestando interesse na produção de provas`
+        );
+      }
+
+      return (
+        `${prefixoDoc}${roles.doPassivo}, solicita a decretação da revelia ` +
+        `e o julgamento antecipado da lide, tendo em vista que não possui outras provas a produzir`
+      );
+    },
+
     gerar(ctx) {
-      const {
-        v, roles, juizTrans, firstPassivoCert,
-        verboPossui, verboRequereu
-      } = ctx;
+      const { v, roles, juizTrans, firstPassivoCert } = ctx;
 
       const certId = String(v.reveliaCertId || firstPassivoCert || '').trim();
       const idRef = certId ? ` (ID ${certId})` : '';
@@ -28,22 +49,24 @@
 
       const blocks = [`**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`];
 
+      const prazoDoc = v.reveliaPrazoDoc || 'nao';
+      if (prazoDoc === 'substabelecimento' || prazoDoc === 'carta_preposicao') {
+        blocks.push(global.CejuscModelos.buildPrazoDocumentoClause(ctx, prazoDoc, 5));
+      }
+
+      blocks.push(
+        `Decreto a revelia ${roles.doPassivo}, tendo em vista que, devidamente ${cit}${idRef}, ` +
+        `${deixou} de comparecer, injustificadamente, à presente audiência, expondo-se aos efeitos da revelia, ` +
+        `nos termos do art. 20 da Lei nº 9.099/95.`
+      );
+
       if (v.reveliaProvas === 'com_provas') {
         blocks.push(
-          `Decreto a revelia ${roles.doPassivo}, tendo em vista que, devidamente ${cit}${idRef}, ` +
-          `${deixou} de comparecer injustificadamente à presente audiência, expondo-se aos efeitos da revelia, ` +
-          `nos termos do art. 20 da Lei nº 9.099/95. Considerando o interesse na produção de provas, ` +
-          `devolvam-se os autos à Vara de origem para designação de audiência de instrução e julgamento, ` +
-          `oportunidade em que as partes serão intimadas.`
+          'Considerando o interesse na produção de provas, devolvam-se os autos à Vara de origem ' +
+          'para designação de audiência de instrução e julgamento, oportunidade em que as partes serão intimadas.'
         );
       } else {
-        blocks.push(
-          `Decreto a revelia ${roles.doPassivo}, tendo em vista que, devidamente ${cit}${idRef}, ` +
-          `${deixou} de comparecer injustificadamente à presente audiência, expondo-se aos efeitos da revelia, ` +
-          `nos termos do art. 20 da Lei nº 9.099/95. Tendo em vista que ${roles.ativoArtigo} ${verboPossui} ` +
-          `mais provas a produzir e ${verboRequereu} o julgamento antecipado da lide, ` +
-          `venham-me os autos conclusos para sentença, da qual as partes serão oportunamente intimadas.`
-        );
+        blocks.push('Venham os autos conclusos para Sentença.');
       }
 
       return blocks;

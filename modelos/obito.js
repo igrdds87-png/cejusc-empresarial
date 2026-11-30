@@ -8,6 +8,7 @@
 
   global.CejuscModelos.register({
     id: 'obito',
+    categoria: '5. Suspensão e Casos Especiais',
     titulo: 'Falecimento / Óbito',
     subtitulo: 'Providência diante da notícia ou certidão de óbito da parte passiva',
     tipoDecisao: 'DESPACHO',

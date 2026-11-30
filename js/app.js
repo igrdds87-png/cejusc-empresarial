@@ -73,18 +73,28 @@
       redesigTipo: 'endereco_informado',
       redesigEndereco: '',
       redesigPetId: '',
+      redesigWhatsapp: '',
       redesigPrazoDias: '5',
       reveliaProvas: 'sem_provas',
       reveliaCertId: '',
+      reveliaPrazoDoc: 'nao',
       consultaTipo: 'mandado',
+      consultaMandadoId: '',
       consultaPrecatoriaId: '',
       pesquisaPrazoDias: '15',
-      pesquisaSistemas: '',
+      pesquisaSistemas: 'SISBAJUD e INFOJUD',
       extincaoCustas: 'se_aplicavel',
+      suspensaoPrazoDias: '30',
+      suspensaoMotivo: 'encontra-se em viagem e não informou a data de seu retorno a Macapá',
       obitoAcao: 'suspensao_15',
       obitoCertId: '',
       baixadaAcao: 'manifestacao_5',
       baixadaCertId: '',
+      aijData: '',
+      aijHorario: '09:15',
+      aijLink: 'https://us02web.zoom.us/j/9670489274',
+      aijReuniaoId: '967 048 9274',
+      aijMotivo: '',
       infrutiferaObs: ''
     };
   }
@@ -443,8 +453,22 @@
     $('passivoAusenciaMotivo').innerHTML = D.AUSENCIA_PASSIVO_OPCOES
       .map(o => `<option value="${o.id}">${U.escapeHtml(o.label)}</option>`).join('');
 
-    $('selModelo').innerHTML = D.MODELOS_DESFECHO
-      .map(m => `<option value="${m.id}">${U.escapeHtml(m.titulo)}</option>`).join('');
+    const gruposModelos = [];
+    const gruposMapa = Object.create(null);
+    D.MODELOS_DESFECHO.forEach(m => {
+      const cat = m.categoria || 'Outros';
+      if (!gruposMapa[cat]) {
+        gruposMapa[cat] = [];
+        gruposModelos.push({ categoria: cat, itens: gruposMapa[cat] });
+      }
+      gruposMapa[cat].push(m);
+    });
+    $('selModelo').innerHTML = gruposModelos
+      .map(g =>
+        `<optgroup label="${U.escapeHtml(g.categoria)}">` +
+        g.itens.map(m => `<option value="${m.id}">${U.escapeHtml(m.titulo)}</option>`).join('') +
+        `</optgroup>`
+      ).join('');
 
     $('modalSelConciliador').innerHTML = D.CONCILIADORES
       .map(c => `<option value="${c.id}">${U.escapeHtml(c.rotulo ? `${c.rotulo} (${c.nome})` : c.nome)}</option>`).join('');
@@ -926,46 +950,78 @@
         </div>
       `;
     } else if (state.modelo === 'redesignacao_novo_endereco') {
-      const isPrazo = v.redesigTipo === 'prazo_endereco';
+      const tipo = v.redesigTipo || 'endereco_informado';
+      const isPrazo = tipo === 'prazo_endereco';
+      const isWhats = tipo === 'whatsapp';
+      const isFora = tipo === 'fora_horario';
       html = `
         <div class="card-section">
           <div class="field">
-            <label>Modalidade da Redesignação</label>
-            <div class="segmented" role="group">
-              <button type="button" class="seg-btn ${!isPrazo ? 'active' : ''}" data-var-seg="redesigTipo" data-val="endereco_informado">Novo endereço informado</button>
-              <button type="button" class="seg-btn ${isPrazo ? 'active' : ''}" data-var-seg="redesigTipo" data-val="prazo_endereco">Conceder prazo p/ indicar</button>
-            </div>
+            <label for="varRedesigTipo">Modalidade da Redesignação / Mandado</label>
+            <select id="varRedesigTipo" class="control" data-var="redesigTipo">
+              <option value="endereco_informado" ${tipo === 'endereco_informado' ? 'selected' : ''}>Novo endereço informado (Mandado padrão)</option>
+              <option value="whatsapp" ${isWhats ? 'selected' : ''}>Mandado + Autorização de Citação via WhatsApp</option>
+              <option value="fora_horario" ${isFora ? 'selected' : ''}>Mandado fora do horário previsto em lei (art. 212, § 2º, CPC)</option>
+              <option value="prazo_endereco" ${isPrazo ? 'selected' : ''}>Conceder prazo p/ parte autora indicar endereço</option>
+            </select>
           </div>
 
           ${!isPrazo ? `
           <div class="field">
-            <label for="varRedesigEnd">Novo Endereço (opcional)</label>
-            <input type="text" id="varRedesigEnd" class="control" data-var="redesigEndereco" value="${U.escapeHtml(v.redesigEndereco)}" placeholder="Ex.: Av. Alagoas, 541, Pacoval, Macapá/AP" />
+            <label for="varRedesigEnd">${isFora ? 'Endereço para diligência (opcional)' : 'Endereço atualizado (opcional)'}</label>
+            <input type="text" id="varRedesigEnd" class="control" data-var="redesigEndereco" value="${U.escapeHtml(v.redesigEndereco)}" placeholder="Ex.: Rua Três, nº 47, Conjunto Mônaco, Pedrinhas, Macapá/AP" />
           </div>
+          ${isWhats ? `
           <div class="field">
-            <label for="varRedesigPetId">ID da Petição com endereço (opcional)</label>
-            <input type="text" id="varRedesigPetId" class="control" data-var="redesigPetId" value="${U.escapeHtml(v.redesigPetId)}" placeholder="Ex.: 32908910" />
-          </div>` : `
+            <label for="varRedesigZap">Número de WhatsApp da parte requerida</label>
+            <input type="text" id="varRedesigZap" class="control" data-var="redesigWhatsapp" value="${U.escapeHtml(v.redesigWhatsapp)}" placeholder="Ex.: (96) 99129-0457" />
+          </div>` : ''}
+          ${!isFora ? `
+          <div class="field">
+            <label for="varRedesigPetId">ID da Petição / Documento com endereço (opcional)</label>
+            <input type="text" id="varRedesigPetId" class="control" data-var="redesigPetId" value="${U.escapeHtml(v.redesigPetId)}" placeholder="Ex.: 32368540" />
+          </div>` : ''}` : `
           <div class="field">
             <label for="varRedesigPrazo">Prazo concedido (dias)</label>
             <input type="number" id="varRedesigPrazo" class="control" min="1" max="30" data-var="redesigPrazoDias" value="${U.escapeHtml(v.redesigPrazoDias || '5')}" />
           </div>`}
         </div>
       `;
+    } else if (state.modelo === 'pesquisa_sisbajud_infojud') {
+      html = `
+        <div class="card-section">
+          <div class="field">
+            <label for="varPesqSisDef">Sistemas de Pesquisa Deferidos</label>
+            <input type="text" id="varPesqSisDef" class="control" data-var="pesquisaSistemas" value="${U.escapeHtml(v.pesquisaSistemas || 'SISBAJUD e INFOJUD')}" placeholder="Ex.: SISBAJUD e INFOJUD" />
+            <span class="field-hint">Gera o despacho oficial completo com as 3 hipóteses: 1) novo endereço, 2) mesmo endereço (15 dias), 3) mais de um endereço (5 dias).</span>
+          </div>
+        </div>
+      `;
     } else if (state.modelo === 'revelia_art20') {
       const comProvas = v.reveliaProvas === 'com_provas';
+      const prazoDoc = v.reveliaPrazoDoc || 'nao';
       html = `
         <div class="card-section">
           <div class="field">
             <label>Produção de Provas</label>
             <div class="segmented" role="group">
-              <button type="button" class="seg-btn ${!comProvas ? 'active' : ''}" data-var-seg="reveliaProvas" data-val="sem_provas">Sem provas (Conclusos p/ sentença)</button>
+              <button type="button" class="seg-btn ${!comProvas ? 'active' : ''}" data-var-seg="reveliaProvas" data-val="sem_provas">Sem provas (Conclusos p/ Sentença)</button>
               <button type="button" class="seg-btn ${comProvas ? 'active' : ''}" data-var-seg="reveliaProvas" data-val="com_provas">Com provas (Devolver p/ AIJ)</button>
             </div>
           </div>
-          <div class="field">
-            <label for="varRevCertId">ID da Certidão de citação positiva (opcional)</label>
-            <input type="text" id="varRevCertId" class="control" data-var="reveliaCertId" value="${U.escapeHtml(v.reveliaCertId || firstCert)}" placeholder="Ex.: 32829942" />
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varRevCertId">ID da Certidão de citação positiva (opcional)</label>
+              <input type="text" id="varRevCertId" class="control" data-var="reveliaCertId" value="${U.escapeHtml(v.reveliaCertId || firstCert)}" placeholder="Ex.: 30807324" />
+            </div>
+            <div class="field">
+              <label for="varRevPrazoDoc">Prazo p/ juntada de documento (05 dias)</label>
+              <select id="varRevPrazoDoc" class="control" data-var="reveliaPrazoDoc">
+                <option value="nao" ${prazoDoc === 'nao' ? 'selected' : ''}>Não se aplica</option>
+                <option value="substabelecimento" ${prazoDoc === 'substabelecimento' ? 'selected' : ''}>Substabelecimento (05 dias)</option>
+                <option value="carta_preposicao" ${prazoDoc === 'carta_preposicao' ? 'selected' : ''}>Carta de Preposição (05 dias)</option>
+              </select>
+            </div>
           </div>
         </div>
       `;
@@ -983,8 +1039,12 @@
           ${isPrec ? `
           <div class="field">
             <label for="varPrecId">ID da Carta Precatória (opcional)</label>
-            <input type="text" id="varPrecId" class="control" data-var="consultaPrecatoriaId" value="${U.escapeHtml(v.consultaPrecatoriaId)}" placeholder="Ex.: 32701122" />
-          </div>` : ''}
+            <input type="text" id="varPrecId" class="control" data-var="consultaPrecatoriaId" value="${U.escapeHtml(v.consultaPrecatoriaId)}" placeholder="Ex.: 31591870" />
+          </div>` : `
+          <div class="field">
+            <label for="varMandId">ID do Mandado expedido (opcional)</label>
+            <input type="text" id="varMandId" class="control" data-var="consultaMandadoId" value="${U.escapeHtml(v.consultaMandadoId || firstCert)}" placeholder="Ex.: 31086423" />
+          </div>`}
         </div>
       `;
     } else if (state.modelo === 'indeferimento_pesquisa_eleusa') {
@@ -1009,10 +1069,63 @@
           <div class="field">
             <label for="varExtCustas">Custas Processuais</label>
             <select id="varExtCustas" class="control" data-var="extincaoCustas">
-              <option value="se_aplicavel" ${v.extincaoCustas === 'se_aplicavel' ? 'selected' : ''}>Condenação nas custas, se aplicável (padrão)</option>
+              <option value="se_aplicavel" ${v.extincaoCustas === 'se_aplicavel' ? 'selected' : ''}>Pagamento de custas em caso de novo ajuizamento (padrão CEJUSC)</option>
               <option value="sem_custas" ${v.extincaoCustas === 'sem_custas' ? 'selected' : ''}>Sem condenação em custas</option>
-              <option value="com_custas" ${v.extincaoCustas === 'com_custas' ? 'selected' : ''}>Com condenação em custas</option>
+              <option value="com_custas" ${v.extincaoCustas === 'com_custas' ? 'selected' : ''}>Com condenação direta em custas</option>
             </select>
+          </div>
+        </div>
+      `;
+    } else if (state.modelo === 'suspensao_arquivamento') {
+      html = `
+        <div class="card-section">
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varSuspPrazo">Prazo de suspensão requerido (dias)</label>
+              <input type="number" id="varSuspPrazo" class="control" min="5" max="180" data-var="suspensaoPrazoDias" value="${U.escapeHtml(v.suspensaoPrazoDias || '30')}" />
+            </div>
+            <div class="field">
+              <label for="varSuspMotivo">Motivo informado (opcional)</label>
+              <input type="text" id="varSuspMotivo" class="control" data-var="suspensaoMotivo" value="${U.escapeHtml(v.suspensaoMotivo)}" placeholder="Ex.: encontra-se em viagem e não informou data de retorno" />
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (state.modelo === 'infrutifera_aij') {
+      html = `
+        <div class="card-section">
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varAijData">Data da AIJ</label>
+              <input type="date" id="varAijData" class="control" data-var="aijData" value="${U.escapeHtml(v.aijData)}" />
+            </div>
+            <div class="field">
+              <label for="varAijHora">Horário da AIJ</label>
+              <input type="time" id="varAijHora" class="control" data-var="aijHorario" value="${U.escapeHtml(v.aijHorario || '09:15')}" />
+            </div>
+          </div>
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varAijLink">Link Zoom da AIJ</label>
+              <input type="text" id="varAijLink" class="control" data-var="aijLink" value="${U.escapeHtml(v.aijLink || 'https://us02web.zoom.us/j/9670489274')}" />
+            </div>
+            <div class="field">
+              <label for="varAijReuniao">ID da Reunião Zoom</label>
+              <input type="text" id="varAijReuniao" class="control" data-var="aijReuniaoId" value="${U.escapeHtml(v.aijReuniaoId || '967 048 9274')}" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="varAijMotivo">Motivo / ID da contestação ou alegação (opcional)</label>
+            <input type="text" id="varAijMotivo" class="control" data-var="aijMotivo" value="${U.escapeHtml(v.aijMotivo)}" placeholder="Ex.: visto que o requerido alega no ID 32102159 que requer produzir provas documentais e orais" />
+          </div>
+        </div>
+      `;
+    } else if (state.modelo === 'infrutifera_julgamento_antecipado') {
+      html = `
+        <div class="card-section">
+          <div class="field">
+            <label for="varInfObs">Observação complementar (opcional)</label>
+            <input type="text" id="varInfObs" class="control" data-var="infrutiferaObs" value="${U.escapeHtml(v.infrutiferaObs)}" placeholder="Opcional — o despacho padrão já determina: Venham os autos conclusos para Sentença." />
           </div>
         </div>
       `;
@@ -1070,7 +1183,7 @@
 
     wrap.querySelectorAll('[data-var]').forEach(el => {
       const key = el.dataset.var;
-      const evtName = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
+      const evtName = el.tagName === 'SELECT' || el.type === 'date' || el.type === 'time' ? 'change' : 'input';
       el.addEventListener(evtName, () => {
         state.variaveis[key] = el.value;
 
@@ -1095,7 +1208,7 @@
           }
         }
 
-        if (key === 'acordoFormaPagamento') {
+        if (key === 'acordoFormaPagamento' || key === 'redesigTipo') {
           renderStep4UI();
         }
 
@@ -1360,14 +1473,21 @@
     // 3. Redesignação / Remarcação / Citação pendente com nova data
     if (
       modeloId === 'redesignacao_novo_endereco' ||
+      modeloId === 'pesquisa_sisbajud_infojud' ||
       modeloId === 'consulta_secretaria' ||
       modeloId === 'indeferimento_pesquisa_eleusa'
     ) {
       return 'REDESIGNADA';
     }
 
-    // 4. Sem acordo / Infrutífera / Revelia sem acordo
-    if (modeloId === 'infrutifera' || modeloId === 'revelia_art20') {
+    // 4. Sem acordo / Infrutífera / AIJ / Julgamento Antecipado / Revelia sem acordo
+    if (
+      modeloId === 'infrutifera' ||
+      modeloId === 'infrutifera_julgamento_antecipado' ||
+      modeloId === 'infrutifera_aij' ||
+      modeloId === 'revelia_art20' ||
+      modeloId === 'suspensao_arquivamento'
+    ) {
       return 'NEGATIVA';
     }
 
