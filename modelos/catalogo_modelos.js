@@ -2,9 +2,10 @@
    modelos/catalogo_modelos.js — Catálogo Central de Modelos de Termos
    CEJUSC Empresarial (TJAP • SEBRAE/AP)
    --------------------------------------------------------------------------
-   Centraliza o registro de todos os 14 modelos da pasta modelos/, mantém
-   CejuscData.MODELOS_DESFECHO sincronizado com suas categorias e fornece
-   blocos reutilizáveis (cláusulas de acordo e prazo de carta/substabelecimento).
+   - Separação estrita de ritos: rito: 'conhecimento' | 'execucao'
+   - Texto 100% limpo (sem negritos)
+   - Blocos reutilizáveis: cláusulas de acordo, prazo de documento e
+     requerimentos condicionais da parte autora (Blocos A e B + complementar)
    ========================================================================== */
 
 (function (global) {
@@ -17,33 +18,88 @@
     if (global.CejuscData) {
       global.CejuscData.MODELOS_DESFECHO = listaModelos.map(m => ({
         id: m.id,
+        rito: m.rito,
         categoria: m.categoria || 'Outros',
         titulo: m.titulo,
         subtitulo: m.subtitulo,
         tipoDecisao: m.tipoDecisao,
-        fase: m.fase || null
+        fase: m.rito
       }));
     }
   }
 
   function register(modelo) {
     if (!modelo || !modelo.id || typeof modelo.gerar !== 'function') return;
-    if (mapaModelos[modelo.id]) {
-      const idx = listaModelos.findIndex(m => m.id === modelo.id);
-      if (idx >= 0) listaModelos[idx] = modelo;
+    const normalized = Object.assign({}, modelo, {
+      rito: modelo.rito === 'execucao' ? 'execucao' : 'conhecimento'
+    });
+    if (mapaModelos[normalized.id]) {
+      const idx = listaModelos.findIndex(m => m.id === normalized.id);
+      if (idx >= 0) listaModelos[idx] = normalized;
     } else {
-      listaModelos.push(modelo);
+      listaModelos.push(normalized);
     }
-    mapaModelos[modelo.id] = modelo;
+    mapaModelos[normalized.id] = normalized;
     syncDataList();
   }
 
-  function getById(id) {
-    return mapaModelos[id] || mapaModelos.infrutifera || listaModelos[0] || null;
+  function getByRito(rito) {
+    const target = rito === 'execucao' ? 'execucao' : 'conhecimento';
+    return listaModelos.filter(m => m.rito === target);
+  }
+
+  function getById(id, rito) {
+    const found = mapaModelos[id];
+    if (found && (!rito || found.rito === rito)) return found;
+    if (rito) {
+      const byRito = getByRito(rito);
+      if (byRito.length > 0) return byRito[0];
+    }
+    return found || listaModelos[0] || null;
   }
 
   function getAll() {
     return listaModelos.slice();
+  }
+
+  /* ---------- Construtor de Requerimentos Condicionais (Blocos A e B) ---------- */
+  function buildRequerimentoCondicional(ctx) {
+    const { v, roles } = ctx;
+    const itensPositivos = [];
+    const itensNegativos = [];
+
+    if (v.reqPosJulgamento) {
+      itensPositivos.push('pelo julgamento antecipado do mérito');
+    }
+    if (v.reqPosNovaAudiencia) {
+      itensPositivos.push('pela designação de nova audiência');
+    }
+
+    if (v.reqNegPrazoEndereco) {
+      itensNegativos.push(`pela concessão de prazo para indicação de novo endereço ${roles.doPassivo}`);
+    }
+    if (v.reqNegPesquisa) {
+      itensNegativos.push(`pela pesquisa de endereço ${roles.doPassivo} nos sistemas conveniados`);
+    }
+
+    const fraseA = itensPositivos.join(' e ');
+    const fraseB = itensNegativos.join(' e ');
+    const outro = String(v.reqOutroEspecifico || '').trim().replace(/\.$/, '');
+
+    let clausula = '';
+    if (fraseA && fraseB) {
+      clausula += `, pugnando, desde já, ${fraseA} caso a citação tenha se operado de forma positiva, ou, em caso negativo, ${fraseB}`;
+    } else if (fraseA) {
+      clausula += `, pugnando, desde já, ${fraseA} caso a citação tenha se operado de forma positiva`;
+    } else if (fraseB) {
+      clausula += `, pugnando, desde já, em caso de citação negativa, ${fraseB}`;
+    }
+
+    if (outro) {
+      clausula += `, requerendo ainda ${outro}`;
+    }
+
+    return clausula;
   }
 
   /* ---------- Cláusula Opcional de Prazo para Carta de Preposição / Substabelecimento ---------- */
@@ -84,7 +140,6 @@
     const verboPagar = roles.pluralPassivo ? 'pagarão' : 'pagará';
     const frases = [];
 
-    // 1. Valor e forma de parcelamento
     let fraseValor = `As partes firmaram o seguinte acordo: ${passivoCap} ${verboPagar} ${roles.aoAtivo}`;
     if (valorTotalNum !== null) {
       fraseValor += ` o valor total de ${U.formatValorCompleto(valorTotalNum)}`;
@@ -116,7 +171,6 @@
     }
     frases.push(fraseValor);
 
-    // 2. Forma de pagamento
     const forma = v.acordoFormaPagamento || 'pix';
     const pixChave = String(v.acordoPixChave || '').trim();
     const dadosBanc = String(v.acordoDadosBancarios || '').trim();
@@ -139,13 +193,11 @@
       frases.push(`Os pagamentos serão realizados diretamente ${roles.aoAtivo}.`);
     }
 
-    // 3. Cláusula adicional opcional
     const obsExtra = String(v.acordoObservacao || '').trim();
     if (obsExtra) {
       frases.push(obsExtra.endsWith('.') ? obsExtra : obsExtra + '.');
     }
 
-    // 4. Quitação e cláusula penal
     frases.push(
       `Com a quitação do presente acordo, nada mais será devido ${roles.peloPassivo} ` +
       `em relação à dívida objeto da presente ${roles.tipoAcao}.`
@@ -162,8 +214,10 @@
 
   global.CejuscModelos = {
     register,
+    getByRito,
     getById,
     getAll,
+    buildRequerimentoCondicional,
     buildClausulasAcordo,
     buildPrazoDocumentoClause
   };

@@ -1,7 +1,6 @@
 /* ==========================================================================
-   modelos/acordo_conhecimento.js — Acordo (Fase de Conhecimento)
+   modelos/acordo_conhecimento.js — Acordo (Rito de Conhecimento)
    Homologação com extinção do mérito (art. 487, III, b, CPC c/c art. 22, Lei 9.099/95)
-   Inclui automaticamente prazo para Carta de Preposição se pendente no Polo Ativo.
    ========================================================================== */
 
 (function (global) {
@@ -9,22 +8,21 @@
 
   global.CejuscModelos.register({
     id: 'acordo_conhecimento',
+    rito: 'conhecimento',
     categoria: '1. Acordo (Homologação)',
     titulo: 'Acordo — Conhecimento',
     subtitulo: 'Homologação com extinção do mérito (art. 487, III, b, CPC c/c art. 22, Lei 9.099/95)',
     tipoDecisao: 'SENTENÇA',
-    fase: 'conhecimento',
 
     gerar(ctx) {
       const clausulas = global.CejuscModelos.buildClausulasAcordo(ctx);
       const blocks = [
         clausulas,
-        `**Em seguida, ${ctx.juizTrans} proferiu a seguinte SENTENÇA:**`
+        `Em seguida, ${ctx.juizTrans} proferiu a seguinte SENTENÇA:`
       ];
 
-      // Se algum Polo Ativo compareceu com preposto sem Carta de Preposição (prazo p/ juntar)
       const ativoSemCarta = (ctx.ativos || []).find(
-        a => a.presente && a.prepostoTipo !== 'nao' && a.cartaTipo === 'prazo'
+        a => a.presente && a.prepostoTipo !== 'nao' && a.prepostoQualidade !== 'proprietario' && a.cartaTipo === 'prazo'
       );
       if (ativoSemCarta) {
         blocks.push(

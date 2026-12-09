@@ -1,6 +1,6 @@
 /* ==========================================================================
    modelos/empresa_baixada.js — Empresa Baixada
-   Providência diante da baixa cadastral da empresa requerida/executada
+   Rito de Conhecimento
    ========================================================================== */
 
 (function (global) {
@@ -8,11 +8,11 @@
 
   global.CejuscModelos.register({
     id: 'empresa_baixada',
+    rito: 'conhecimento',
     categoria: '5. Suspensão e Casos Especiais',
     titulo: 'Empresa Baixada',
     subtitulo: 'Providência diante da baixa cadastral da empresa requerida/executada',
     tipoDecisao: 'DESPACHO',
-    fase: null,
 
     gerar(ctx) {
       const {
@@ -23,7 +23,7 @@
       const certId = String(v.baixadaCertId || firstPassivoCert || '').trim();
       const idRef = certId ? ` (ID ${certId})` : '';
       const acao = v.baixadaAcao || 'manifestacao_5';
-      const blocks = [`**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`];
+      const blocks = [`Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`];
 
       if (acao === 'vara_origem') {
         blocks.push(

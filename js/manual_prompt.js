@@ -5,9 +5,10 @@
    - Data atual do sistema com espaço inquebrável (às\u00A008h45min)
    - Horários sem ponto após min e sem 00min em horas cheias
    - Omissão de supervisão quando ODJAN conduzir a sessão
-   - Advogado SEMPRE após preposto na qualificação
+   - Advogado SEMPRE após representante (preposto/proprietário) na qualificação
    - Proibição absoluta: "ocorrências", tempo de espera, "II - DESPACHO", [PLACEHOLDERS]
-   - Art. 24 Res. 1074/2016-TJAP em negrito SOMENTE quando houver parte presente
+   - Texto 100% limpo sem negritos
+   - Art. 24 Res. 1074/2016-TJAP SOMENTE quando houver parte presente
    ========================================================================== */
 
 (function (global) {
@@ -137,11 +138,12 @@
     };
   }
 
-  /* ---------- Qualificação das Partes (Preposto ANTES de Advogado) ---------- */
+  /* ---------- Qualificação das Partes (Representante ANTES de Advogado) ---------- */
   function buildPrepostoSegment(party, generoParte) {
     const D = getData();
     const U = getUtils();
     const rep = generoParte === 'o' ? 'representado' : 'representada';
+    const qualidade = party.prepostoQualidade === 'proprietario' ? 'proprietario' : 'preposto';
 
     let prepNome = '';
     let prepCpf = '';
@@ -162,15 +164,25 @@
 
     if (!prepNome) return '';
 
-    const titulo = prepGenero === 'M' ? 'seu preposto' : 'sua preposta';
-    let seg = `, ${rep} por ${titulo} ${prepNome}`;
-    if (prepCpf) seg += `, CPF ${prepCpf}`;
+    let titulo = '';
+    if (qualidade === 'proprietario') {
+      titulo = prepGenero === 'M'
+        ? 'seu proprietário/sócio-administrador'
+        : 'sua proprietária/sócia-administradora';
+    } else {
+      titulo = prepGenero === 'M' ? 'seu preposto' : 'sua preposta';
+    }
 
-    if (party.cartaTipo === 'juntada' && String(party.cartaId || '').trim()) {
-      seg += `, conforme carta de preposição no ID ${String(party.cartaId).trim()}`;
-    } else if (party.cartaTipo === 'prazo') {
-      const dias = parseInt(party.cartaPrazoDias, 10) || 5;
-      seg += `, sem apresentação de carta de preposição, concedido o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para juntada aos autos`;
+    let seg = `, ${rep} por ${titulo} ${prepNome}`;
+    if (prepCpf) seg += `, CPF nº ${prepCpf}`;
+
+    if (qualidade === 'preposto') {
+      if (party.cartaTipo === 'juntada' && String(party.cartaId || '').trim()) {
+        seg += `, conforme carta de preposição no ID ${String(party.cartaId).trim()}`;
+      } else if (party.cartaTipo === 'prazo') {
+        const dias = parseInt(party.cartaPrazoDias, 10) || 5;
+        seg += `, sem apresentação de carta de preposição, concedido o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para juntada aos autos`;
+      }
     }
 
     return seg;
@@ -239,8 +251,8 @@
     const inlineReq = attachInlineReq ? buildAtivoInlineManifestation(state, roles, party) : '';
 
     if (party.presente) {
-      let line = `**Presente ${role.artigo}**${nomeParte}${docStr}`;
-      // Regra estrita: PREPOSTO sempre antes de ADVOGADO
+      let line = `Presente ${role.artigo}${nomeParte}${docStr}`;
+      // Regra estrita: REPRESENTANTE sempre antes de ADVOGADO
       line += buildPrepostoSegment(party, role.g);
       line += buildAdvogadoSegment(party, role.g);
       if (inlineReq) line += `, ${inlineReq}`;
@@ -249,7 +261,7 @@
 
     // Polo Ativo Ausente
     const motivo = party.ausenciaMotivo || 'injustificada';
-    let line = `**Ausente ${role.artigo}**${nomeParte}${docStr}`;
+    let line = `Ausente ${role.artigo}${nomeParte}${docStr}`;
 
     if (motivo === 'peticionou') {
       const advNomeClean = String(party.advNome || '').trim();
@@ -305,18 +317,18 @@
     const nomeParte = nomeUp ? ` ${nomeUp}` : '';
 
     if (party.presente) {
-      let line = `**Presente ${role.artigo}**${nomeParte}${docStr}`;
-      // Regra estrita: PREPOSTO sempre antes de ADVOGADO
+      let line = `Presente ${role.artigo}${nomeParte}${docStr}`;
+      // Regra estrita: REPRESENTANTE sempre antes de ADVOGADO
       line += buildPrepostoSegment(party, role.g);
       line += buildAdvogadoSegment(party, role.g);
       return line + '.';
     }
 
-    // Polo Passivo Ausente (6 hipóteses)
+    // Polo Passivo Ausente (7 hipóteses de situação citatória/ausência)
     const motivo = party.ausenciaMotivo || 'mandado_negativo';
     const cit = role.g === 'o' ? 'citado/intimado' : 'citada/intimada';
     const certId = String(party.ausenciaCertId || '').trim();
-    let line = `**Ausente ${role.artigo}**${nomeParte}${docStr}`;
+    let line = `Ausente ${role.artigo}${nomeParte}${docStr}`;
 
     if (motivo === 'mandado_negativo') {
       line += certId
@@ -325,11 +337,22 @@
       return line + '.';
     }
 
+    if (motivo === 'carta_precatoria') {
+      line += certId
+        ? `, constando nos autos Carta Precatória (ID ${certId}) pendente de cumprimento`
+        : ', constando nos autos Carta Precatória pendente de cumprimento';
+      return line + '.';
+    }
+
     if (motivo === 'sem_retorno') {
-      if (state.modelo === 'consulta_secretaria' && v.consultaTipo === 'precatoria') {
-        line += ', constando nos autos Carta Precatória pendente de cumprimento';
+      if ((state.modelo === 'consulta_secretaria' || state.modelo === 'execucao_consulta_secretaria') && v.consultaTipo === 'precatoria') {
+        line += certId
+          ? `, constando nos autos Carta Precatória (ID ${certId}) pendente de cumprimento`
+          : ', constando nos autos Carta Precatória pendente de cumprimento';
       } else {
-        line += ', constando nos autos mandado de citação/intimação pendente de devolução';
+        line += certId
+          ? `, constando nos autos mandado de citação/intimação (ID ${certId}) pendente de devolução`
+          : ', constando nos autos mandado de citação/intimação pendente de devolução';
       }
       return line + '.';
     }
@@ -395,8 +418,8 @@
       const nomeUp = nomeRaw.toUpperCase();
       const gen = U.inferGenderFromFirstName(nomeRaw);
       const prefix = gen === 'F'
-        ? '**Presente a acadêmica de Direito**'
-        : '**Presente o acadêmico de Direito**';
+        ? 'Presente a acadêmica de Direito'
+        : 'Presente o acadêmico de Direito';
 
       let line = `${prefix} ${nomeUp}`;
 
@@ -451,14 +474,14 @@
       verboRequereu: roles.pluralAtivo ? 'requereram' : 'requereu'
     };
 
-    const modeloObj = catalogo && catalogo.getById(state.modelo);
+    const modeloObj = catalogo && catalogo.getById(state.modelo, state.fase);
     if (modeloObj && typeof modeloObj.gerar === 'function') {
       return modeloObj.gerar(ctx);
     }
 
     return [
       'As partes não chegaram a uma composição amigável, requerendo o regular prosseguimento do feito.',
-      `**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`,
+      `Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`,
       'Tendo em vista que não houve acordo entre as partes, devolvam-se os autos à Vara de origem para regular prosseguimento do feito, oportunidade em que as partes serão devidamente intimadas.'
     ];
   }
@@ -489,10 +512,8 @@
       ? state.passivos
       : (state.passivo ? [state.passivo] : []);
 
-    // Fase sincronizada com modelos de acordo
-    let fase = state.fase || 'conhecimento';
-    if (state.modelo === 'acordo_execucao') fase = 'execucao';
-    else if (state.modelo === 'acordo_conhecimento') fase = 'conhecimento';
+    // Fase / Rito estrito conforme seleção do usuário
+    const fase = state.fase === 'execucao' ? 'execucao' : 'conhecimento';
 
     const roles = getGroupRoleTerms(fase, ativos, passivos);
     const blocks = [];
@@ -502,10 +523,10 @@
       `Data inicial: ${today.extenso} às${NBSP}${timeRange.inicial}              Data final: ${today.extenso} às${NBSP}${timeRange.final}`
     );
 
-    // 2. Abertura I - AUDIÊNCIA
+    // 2. Abertura I - AUDIÊNCIA (texto limpo, sem negrito)
     const conducao = buildConducaoClause(team);
     blocks.push(
-      `**I - AUDIÊNCIA:** Sessão de conciliação realizada em ${today.extenso} às${NBSP}${timeRange.inicial}, no CEJUSC Empresarial, localizado na Sede do SEBRAE-AP, pelo aplicativo ZOOM, conforme Ato Conjunto 614/2021. A sessão foi conduzida ${conducao}.`
+      `I - AUDIÊNCIA: Sessão de conciliação realizada em ${today.extenso} às${NBSP}${timeRange.inicial}, no CEJUSC Empresarial, localizado na Sede do SEBRAE-AP, pelo aplicativo ZOOM, conforme Ato Conjunto 614/2021. A sessão foi conduzida ${conducao}.`
     );
 
     // 3. Qualificação de todos os Polos Ativos (anexa requerimento no último polo ativo presente)
@@ -532,28 +553,28 @@
     const decisionBlocks = buildDecisionBlocks(state, roles, team, ativos, passivos);
     decisionBlocks.forEach(b => blocks.push(b));
 
-    // 7. Cláusula final Art. 24 Res. 1074/2016-TJAP em negrito SOMENTE quando houver parte presente
+    // 7. Cláusula final Art. 24 Res. 1074/2016-TJAP (texto limpo, SOMENTE quando houver parte presente)
     const presentCount = countPresentParties(ativos, passivos);
     if (presentCount > 0) {
       const ordem = team.juizGenero === 'M' ? 'De ordem do MM. Juiz' : 'De ordem da MMª Juíza';
       if (presentCount === 1) {
         blocks.push(
-          `**${ordem}, registro que a pessoa acima consignada foi dispensada da assinatura do termo, em observância ao disposto no art. 24 da Resolução 1074/2016-TJAP, após ter lido e concordado com todos os termos.**`
+          `${ordem}, registro que a pessoa acima consignada foi dispensada da assinatura do termo, em observância ao disposto no art. 24 da Resolução 1074/2016-TJAP, após ter lido e concordado com todos os termos.`
         );
       } else {
         blocks.push(
-          `**${ordem}, registro que as pessoas acima consignadas foram dispensadas da assinatura do termo, em observância ao disposto no art. 24 da Resolução 1074/2016-TJAP, após terem lido e concordado com todos os termos.**`
+          `${ordem}, registro que as pessoas acima consignadas foram dispensadas da assinatura do termo, em observância ao disposto no art. 24 da Resolução 1074/2016-TJAP, após terem lido e concordado com todos os termos.`
         );
       }
     }
 
-    // Garantia estrita final: nunca retornar [PLACEHOLDERS] nem referências [1]
-    const markdown = U.stripCitationsAndArtifacts(blocks.join('\n\n'));
-    const audit = auditGeneratedTerm(markdown);
+    // Garantia estrita final: texto 100% limpo sem negritos, [PLACEHOLDERS] nem referências [1]
+    const plainText = U.stripMarkdownBold(blocks.join('\n\n'));
+    const audit = auditGeneratedTerm(plainText);
 
     return {
-      text: markdown,
-      html: U.markdownBoldToHtml(markdown),
+      text: plainText,
+      html: U.markdownBoldToHtml(plainText),
       audit
     };
   }

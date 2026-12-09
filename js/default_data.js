@@ -139,11 +139,12 @@
     { id: 'so_advogado', label: 'Presente apenas o Advogado' }
   ];
 
-  // Motivos de Ausência — Polo Passivo
+  // Motivos de Ausência — Polo Passivo (Situação Citatória / Intimatória)
   const AUSENCIA_PASSIVO_OPCOES = [
-    { id: 'mandado_negativo', label: 'Não citado — Mandado/AR negativo' },
-    { id: 'sem_retorno', label: 'Não citado — Sem retorno do mandado' },
-    { id: 'revelia', label: 'Citado — Revelia' },
+    { id: 'mandado_negativo', label: 'Citação negativa (não localizado / mudou-se)' },
+    { id: 'sem_retorno', label: 'Mandado sem retorno (aguardando devolução)' },
+    { id: 'carta_precatoria', label: 'Carta Precatória (sem cumprimento / aguardando devolução)' },
+    { id: 'revelia', label: 'Citação positiva (sem comparecimento / revelia)' },
     { id: 'obito', label: 'Falecimento / Óbito' },
     { id: 'peticionou', label: 'Peticionou nos autos' },
     { id: 'empresa_baixada', label: 'Empresa baixada' }

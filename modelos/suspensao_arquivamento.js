@@ -1,7 +1,6 @@
 /* ==========================================================================
    modelos/suspensao_arquivamento.js — Suspensão / Arquivamento Provisório
-   Parte requerida em viagem ou não localizada — remessa ao arquivo com
-   possibilidade de desarquivamento após localização de endereço atualizado.
+   Rito de Conhecimento
    ========================================================================== */
 
 (function (global) {
@@ -9,11 +8,11 @@
 
   global.CejuscModelos.register({
     id: 'suspensao_arquivamento',
+    rito: 'conhecimento',
     categoria: '5. Suspensão e Casos Especiais',
     titulo: 'Suspensão / Arquivamento Provisório (Réu não localizado / em viagem)',
     subtitulo: 'Remessa ao arquivo mediante requerimento de suspensão, com desarquivamento posterior',
     tipoDecisao: 'DESPACHO',
-    fase: null,
 
     manifestacaoAtivo(ctx) {
       const { U, v, roles } = ctx;
@@ -41,7 +40,7 @@
         : (roles.gA === 'o' ? `Sai ${roles.ativoArtigo} intimado.` : `Sai ${roles.ativoArtigo} intimada.`);
 
       return [
-        `**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`,
+        `Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`,
         `Tendo em vista o requerimento ${roles.doAtivo} no qual requer a suspensão do feito pelo prazo de ${prazoStr} ` +
         `e considerando que ${roles.passivoArtigo} até o presente momento não foi ${encontrada}, ` +
         `remetam-se os autos ao arquivo, podendo ${roles.ativoArtigo} requerer o desarquivamento caso localize ` +

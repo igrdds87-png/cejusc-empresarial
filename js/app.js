@@ -35,6 +35,7 @@
       genero: 'a',
       presente: true,
       prepostoTipo: 'nao', // nao | oficial | avulso
+      prepostoQualidade: 'preposto', // preposto | proprietario
       prepostoOficialId: D.PREPOSTOS_OFICIAIS[0].id,
       prepostoNome: '',
       prepostoCpf: '',
@@ -95,7 +96,12 @@
       aijLink: 'https://us02web.zoom.us/j/9670489274',
       aijReuniaoId: '967 048 9274',
       aijMotivo: '',
-      infrutiferaObs: ''
+      infrutiferaObs: '',
+      reqPosJulgamento: false,
+      reqPosNovaAudiencia: false,
+      reqNegPrazoEndereco: false,
+      reqNegPesquisa: false,
+      reqOutroEspecifico: ''
     };
   }
 
@@ -145,8 +151,6 @@
       juizId: savedTeam.juizId,
       horario: D.HORARIOS_PAUTA[0],
       fase: 'conhecimento',
-      entradaModo: 'pje', // pje | manual
-      pjeRaw: '',
       ativos: [createDefaultParty(false)],
       passivos: [createDefaultParty(true)],
       activeAtivoIdx: 0,
@@ -283,14 +287,18 @@
   }
 
   /* ---------- Toast ---------- */
+  let toastHideTimer = null;
+
   function showToast(message, type) {
     const container = $('toastContainer');
     if (!container) return;
+    clearTimeout(toastHideTimer);
+    container.innerHTML = '';
     const div = document.createElement('div');
     div.className = 'toast' + (type ? ' ' + type : '');
     div.textContent = message;
     container.appendChild(div);
-    setTimeout(() => {
+    toastHideTimer = setTimeout(() => {
       div.style.opacity = '0';
       div.style.transition = 'opacity 0.2s ease';
       setTimeout(() => div.remove(), 220);
@@ -435,6 +443,34 @@
     $('activeTeamSummary').textContent = `${conc.curto} • ${juiz.curto}`;
   }
 
+  function populateModeloSelectByRito(rito) {
+    const targetRito = rito === 'execucao' ? 'execucao' : 'conhecimento';
+    const filtrados = D.MODELOS_DESFECHO.filter(m => m.rito === targetRito);
+    const gruposModelos = [];
+    const gruposMapa = Object.create(null);
+
+    filtrados.forEach(m => {
+      const cat = m.categoria || 'Outros';
+      if (!gruposMapa[cat]) {
+        gruposMapa[cat] = [];
+        gruposModelos.push({ categoria: cat, itens: gruposMapa[cat] });
+      }
+      gruposMapa[cat].push(m);
+    });
+
+    $('selModelo').innerHTML = gruposModelos
+      .map(g =>
+        `<optgroup label="${U.escapeHtml(g.categoria)}">` +
+        g.itens.map(m => `<option value="${m.id}">${U.escapeHtml(m.titulo)}</option>`).join('') +
+        `</optgroup>`
+      ).join('');
+
+    if (!filtrados.some(m => m.id === state.modelo) && filtrados.length > 0) {
+      state.modelo = filtrados[0].id;
+    }
+    $('selModelo').value = state.modelo;
+  }
+
   /* ---------- População Inicial dos Selects da Bancada ---------- */
   function populateStaticSelects() {
     const manhaOpts = D.HORARIOS_MANHA.map(h => `<option value="${h}">${h}</option>`).join('');
@@ -453,22 +489,7 @@
     $('passivoAusenciaMotivo').innerHTML = D.AUSENCIA_PASSIVO_OPCOES
       .map(o => `<option value="${o.id}">${U.escapeHtml(o.label)}</option>`).join('');
 
-    const gruposModelos = [];
-    const gruposMapa = Object.create(null);
-    D.MODELOS_DESFECHO.forEach(m => {
-      const cat = m.categoria || 'Outros';
-      if (!gruposMapa[cat]) {
-        gruposMapa[cat] = [];
-        gruposModelos.push({ categoria: cat, itens: gruposMapa[cat] });
-      }
-      gruposMapa[cat].push(m);
-    });
-    $('selModelo').innerHTML = gruposModelos
-      .map(g =>
-        `<optgroup label="${U.escapeHtml(g.categoria)}">` +
-        g.itens.map(m => `<option value="${m.id}">${U.escapeHtml(m.titulo)}</option>`).join('') +
-        `</optgroup>`
-      ).join('');
+    populateModeloSelectByRito(state.fase);
 
     $('modalSelConciliador').innerHTML = D.CONCILIADORES
       .map(c => `<option value="${c.id}">${U.escapeHtml(c.rotulo ? `${c.rotulo} (${c.nome})` : c.nome)}</option>`).join('');
@@ -519,9 +540,9 @@
         : `${baseLabel} ${i + 1}`;
       const canRemove = list.length > 1;
       return `
-        <div class="party-tab ${isActive ? 'active' : ''}" data-select-party="${prefix}" data-idx="${i}" role="button" tabindex="0">
+        <div class="party-tab ${isActive ? 'active' : ''}" data-select-party="${prefix}" data-idx="${i}">
           <span class="party-tab-dot ${p.presente ? '' : 'ausente'}" aria-hidden="true"></span>
-          <span class="party-tab-text">${i + 1}. ${U.escapeHtml(label)}</span>
+          <span class="party-tab-text" role="button" tabindex="0">${i + 1}. ${U.escapeHtml(label)}</span>
           ${canRemove ? `<button type="button" class="party-tab-remove" data-remove-party="${prefix}" data-idx="${i}" title="Remover ${baseLabel} ${i + 1}" aria-label="Remover">✕</button>` : ''}
         </div>
       `;
@@ -532,28 +553,42 @@
     `;
   }
 
-  /* ---------- Sincronização Automática do Modelo (Passo 4) ---------- */
+  /* ---------- Sincronização Automática do Modelo (Passo 4 — Respeitando Rito Estrito) ---------- */
   function computeRecommendedModel() {
+    const isExec = state.fase === 'execucao';
     const allAtivosAusentesInjust = state.ativos.every(a => !a.presente && a.ausenciaMotivo === 'injustificada');
     if (allAtivosAusentesInjust) {
-      return 'extincao_art51';
+      return isExec ? 'execucao_extincao' : 'extincao_art51';
     }
 
     const algumPassivoPresente = state.passivos.some(p => p.presente);
     if (!algumPassivoPresente) {
-      if (state.passivos.some(p => p.ausenciaMotivo === 'revelia')) return 'revelia_art20';
-      if (state.passivos.some(p => p.ausenciaMotivo === 'sem_retorno')) return 'consulta_secretaria';
-      if (state.passivos.some(p => p.ausenciaMotivo === 'obito')) return 'obito';
-      if (state.passivos.some(p => p.ausenciaMotivo === 'empresa_baixada')) return 'empresa_baixada';
-      if (state.passivos.some(p => p.ausenciaMotivo === 'mandado_negativo')) return 'redesignacao_novo_endereco';
-      if (state.passivos.some(p => p.ausenciaMotivo === 'peticionou')) return 'redesignacao_novo_endereco';
+      if (state.passivos.some(p => p.ausenciaMotivo === 'carta_precatoria')) {
+        state.variaveis.consultaTipo = 'precatoria';
+        return isExec ? 'execucao_consulta_secretaria' : 'consulta_secretaria';
+      }
+      if (state.passivos.some(p => p.ausenciaMotivo === 'sem_retorno')) {
+        return isExec ? 'execucao_consulta_secretaria' : 'consulta_secretaria';
+      }
+      if (state.passivos.some(p => p.ausenciaMotivo === 'revelia')) {
+        return isExec ? 'execucao_infrutifera' : 'revelia_art20';
+      }
+      if (state.passivos.some(p => p.ausenciaMotivo === 'obito')) {
+        return isExec ? 'execucao_suspensao' : 'obito';
+      }
+      if (state.passivos.some(p => p.ausenciaMotivo === 'empresa_baixada')) {
+        return isExec ? 'execucao_suspensao' : 'empresa_baixada';
+      }
+      if (state.passivos.some(p => p.ausenciaMotivo === 'mandado_negativo' || p.ausenciaMotivo === 'peticionou')) {
+        return isExec ? 'execucao_redesignacao' : 'redesignacao_novo_endereco';
+      }
     }
 
     if (state.ativos.every(a => !a.presente && a.ausenciaMotivo === 'peticionou')) {
-      return 'redesignacao_novo_endereco';
+      return isExec ? 'execucao_redesignacao' : 'redesignacao_novo_endereco';
     }
 
-    return state.fase === 'execucao' ? 'acordo_execucao' : 'acordo_conhecimento';
+    return isExec ? 'acordo_execucao' : 'acordo_conhecimento';
   }
 
   function syncModelIfAutomatic() {
@@ -622,7 +657,9 @@
     document.querySelectorAll('[data-fase]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.fase === state.fase);
     });
-    $('faseHint').textContent = isExec ? 'Exequente / Executada' : 'Requerente / Requerida';
+    $('faseHint').textContent = isExec
+      ? 'Exequente / Executada • Apenas modelos de Execução'
+      : 'Requerente / Requerida • Apenas modelos de Conhecimento';
     $('manualAtivoNomeLabel').textContent = isExec ? 'Polo Ativo (Exequente)' : 'Polo Ativo (Requerente)';
     $('manualPassivoNomeLabel').textContent = isExec ? 'Polo Passivo (Executada)' : 'Polo Passivo (Requerida)';
     $('step2Title').textContent = isExec
@@ -631,6 +668,7 @@
     $('step3Title').textContent = isExec
       ? 'Passo 3 — Polo Passivo (Executado/a) & Ouvinte'
       : 'Passo 3 — Polo Passivo (Réu / Requerida) & Ouvinte';
+    populateModeloSelectByRito(state.fase);
   }
 
   function renderManualList(prefix) {
@@ -663,12 +701,6 @@
   }
 
   function renderEntradaModoUI() {
-    const modo = state.entradaModo === 'manual' ? 'manual' : 'pje';
-    document.querySelectorAll('[data-entrada-modo]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.entradaModo === modo);
-    });
-    $('entradaPjeBox').classList.toggle('hidden', modo !== 'pje');
-    $('entradaManualBox').classList.toggle('hidden', modo !== 'manual');
     renderManualList('ativo');
     renderManualList('passivo');
   }
@@ -695,13 +727,18 @@
     $(`${prefix}PresenteBox`).classList.toggle('hidden', !p.presente);
     $(`${prefix}AusenteBox`).classList.toggle('hidden', p.presente);
 
-    // Preposto
+    // Representante da Empresa (Preposto vs. Proprietário / Sócio-Administrador)
+    const qualidade = p.prepostoQualidade === 'proprietario' ? 'proprietario' : 'preposto';
     document.querySelectorAll(`[data-${prefix}-preposto]`).forEach(b => {
       b.classList.toggle('active', b.dataset[`${prefix}Preposto`] === p.prepostoTipo);
     });
+    document.querySelectorAll(`[data-${prefix}-qualidade]`).forEach(b => {
+      b.classList.toggle('active', b.dataset[`${prefix}Qualidade`] === qualidade);
+    });
+    $(`${prefix}RepQualidadeWrap`).classList.toggle('hidden', p.prepostoTipo === 'nao');
     $(`${prefix}PrepostoOficialWrap`).classList.toggle('hidden', p.prepostoTipo !== 'oficial');
     $(`${prefix}PrepostoAvulsoWrap`).classList.toggle('hidden', p.prepostoTipo !== 'avulso');
-    $(`${prefix}CartaWrap`).classList.toggle('hidden', p.prepostoTipo === 'nao');
+    $(`${prefix}CartaWrap`).classList.toggle('hidden', p.prepostoTipo === 'nao' || qualidade === 'proprietario');
 
     $(`${prefix}PrepostoOficial`).value = p.prepostoOficialId || D.PREPOSTOS_OFICIAIS[0].id;
     const foundOf = D.PREPOSTOS_OFICIAIS.find(item => item.id === $(`${prefix}PrepostoOficial`).value);
@@ -745,13 +782,15 @@
         : 'Dados do(a) Advogado(a) — Polo Ativo';
     } else {
       const m = p.ausenciaMotivo;
-      const showCert = ['mandado_negativo', 'revelia', 'obito', 'empresa_baixada'].includes(m);
+      const showCert = ['mandado_negativo', 'sem_retorno', 'carta_precatoria', 'revelia', 'obito', 'empresa_baixada'].includes(m);
       const showPet = m === 'peticionou';
       $('passivoAusenciaCertWrap').classList.toggle('hidden', !showCert);
       $('passivoAusenciaPetWrap').classList.toggle('hidden', !showPet);
 
       const certLabels = {
         mandado_negativo: 'ID da Certidão / AR negativo (opcional)',
+        sem_retorno: 'ID do Mandado expedido (opcional)',
+        carta_precatoria: 'ID da Carta Precatória (opcional)',
         revelia: 'ID da Certidão de citação positiva (opcional)',
         obito: 'ID da Certidão / Documento de óbito (opcional)',
         empresa_baixada: 'ID da Certidão / Comprovante de baixa (opcional)'
@@ -823,9 +862,9 @@
         ? (snippet.length > 20 ? snippet.slice(0, 20) + '…' : snippet)
         : `Acadêmico ${i + 1}`;
       return `
-        <div class="party-tab ${isActive ? 'active' : ''}" data-select-ouvinte="${i}" role="button" tabindex="0">
+        <div class="party-tab ${isActive ? 'active' : ''}" data-select-ouvinte="${i}">
           <span class="party-tab-dot" aria-hidden="true"></span>
-          <span class="party-tab-text">${i + 1}. ${U.escapeHtml(label)}</span>
+          <span class="party-tab-text" role="button" tabindex="0">${i + 1}. ${U.escapeHtml(label)}</span>
           ${canRemove ? `<button type="button" class="party-tab-remove" data-remove-ouvinte="${i}" title="Remover Acadêmico ${i + 1}" aria-label="Remover">✕</button>` : ''}
         </div>
       `;
@@ -846,11 +885,47 @@
     $('ouvinteMatricula').value = cur.matricula || '';
   }
 
+  function renderRequerimentosCondicionaisHtml(v) {
+    return `
+      <div class="cond-req-stack">
+        <div class="cond-req-group">
+          <p class="cond-req-title">Bloco A — Caso a citação/intimação seja POSITIVA:</p>
+          <label class="cond-check-row">
+            <input type="checkbox" data-var-check="reqPosJulgamento" ${v.reqPosJulgamento ? 'checked' : ''} />
+            <span>Julgamento antecipado do mérito</span>
+          </label>
+          <label class="cond-check-row">
+            <input type="checkbox" data-var-check="reqPosNovaAudiencia" ${v.reqPosNovaAudiencia ? 'checked' : ''} />
+            <span>Designação de nova audiência</span>
+          </label>
+        </div>
+
+        <div class="cond-req-group">
+          <p class="cond-req-title">Bloco B — Caso a citação/intimação seja NEGATIVA:</p>
+          <label class="cond-check-row">
+            <input type="checkbox" data-var-check="reqNegPrazoEndereco" ${v.reqNegPrazoEndereco ? 'checked' : ''} />
+            <span>Concessão de prazo para indicação de novo endereço da parte requerida</span>
+          </label>
+          <label class="cond-check-row">
+            <input type="checkbox" data-var-check="reqNegPesquisa" ${v.reqNegPesquisa ? 'checked' : ''} />
+            <span>Pesquisa de endereço nos sistemas conveniados</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="varReqOutro">Outro requerimento específico da parte (opcional)</label>
+          <input type="text" id="varReqOutro" class="control" data-var="reqOutroEspecifico" value="${U.escapeHtml(v.reqOutroEspecifico || '')}" placeholder="Ex.: juntada de comprovante atualizado em 05 dias..." />
+        </div>
+      </div>
+    `;
+  }
+
   /* ---------- Renderização Dinâmica do Passo 4 (Apenas Campos Variáveis do Modelo) ---------- */
   function renderStep4UI() {
+    populateModeloSelectByRito(state.fase);
     $('selModelo').value = state.modelo;
     const modObj = D.MODELOS_DESFECHO.find(m => m.id === state.modelo) || D.MODELOS_DESFECHO[0];
-    $('modeloSubtituloHint').textContent = modObj.subtitulo;
+    $('modeloSubtituloHint').textContent = modObj ? modObj.subtitulo : '';
     $('modeloAutoHint').textContent = state.modeloManual ? 'Seleção manual' : 'Sincronizado automaticamente';
 
     const v = state.variaveis;
@@ -949,7 +1024,7 @@
           </div>
         </div>
       `;
-    } else if (state.modelo === 'redesignacao_novo_endereco') {
+    } else if (state.modelo === 'redesignacao_novo_endereco' || state.modelo === 'execucao_redesignacao') {
       const tipo = v.redesigTipo || 'endereco_informado';
       const isPrazo = tipo === 'prazo_endereco';
       const isWhats = tipo === 'whatsapp';
@@ -985,15 +1060,17 @@
             <label for="varRedesigPrazo">Prazo concedido (dias)</label>
             <input type="number" id="varRedesigPrazo" class="control" min="1" max="30" data-var="redesigPrazoDias" value="${U.escapeHtml(v.redesigPrazoDias || '5')}" />
           </div>`}
+
+          ${renderRequerimentosCondicionaisHtml(v)}
         </div>
       `;
-    } else if (state.modelo === 'pesquisa_sisbajud_infojud') {
+    } else if (state.modelo === 'pesquisa_sisbajud_infojud' || state.modelo === 'execucao_pesquisa_endereco') {
       html = `
         <div class="card-section">
           <div class="field">
             <label for="varPesqSisDef">Sistemas de Pesquisa Deferidos</label>
             <input type="text" id="varPesqSisDef" class="control" data-var="pesquisaSistemas" value="${U.escapeHtml(v.pesquisaSistemas || 'SISBAJUD e INFOJUD')}" placeholder="Ex.: SISBAJUD e INFOJUD" />
-            <span class="field-hint">Gera o despacho oficial completo com as 3 hipóteses: 1) novo endereço, 2) mesmo endereço (15 dias), 3) mais de um endereço (5 dias).</span>
+            <span class="field-hint">Gera o despacho oficial de pesquisa via sistemas conveniados.</span>
           </div>
         </div>
       `;
@@ -1023,9 +1100,10 @@
               </select>
             </div>
           </div>
+          ${renderRequerimentosCondicionaisHtml(v)}
         </div>
       `;
-    } else if (state.modelo === 'consulta_secretaria') {
+    } else if (state.modelo === 'consulta_secretaria' || state.modelo === 'execucao_consulta_secretaria') {
       const isPrec = v.consultaTipo === 'precatoria';
       html = `
         <div class="card-section">
@@ -1039,12 +1117,13 @@
           ${isPrec ? `
           <div class="field">
             <label for="varPrecId">ID da Carta Precatória (opcional)</label>
-            <input type="text" id="varPrecId" class="control" data-var="consultaPrecatoriaId" value="${U.escapeHtml(v.consultaPrecatoriaId)}" placeholder="Ex.: 31591870" />
+            <input type="text" id="varPrecId" class="control" data-var="consultaPrecatoriaId" value="${U.escapeHtml(v.consultaPrecatoriaId || firstCert)}" placeholder="Ex.: 31591870" />
           </div>` : `
           <div class="field">
             <label for="varMandId">ID do Mandado expedido (opcional)</label>
             <input type="text" id="varMandId" class="control" data-var="consultaMandadoId" value="${U.escapeHtml(v.consultaMandadoId || firstCert)}" placeholder="Ex.: 31086423" />
           </div>`}
+          ${renderRequerimentosCondicionaisHtml(v)}
         </div>
       `;
     } else if (state.modelo === 'indeferimento_pesquisa_eleusa') {
@@ -1076,7 +1155,7 @@
           </div>
         </div>
       `;
-    } else if (state.modelo === 'suspensao_arquivamento') {
+    } else if (state.modelo === 'suspensao_arquivamento' || state.modelo === 'execucao_suspensao') {
       html = `
         <div class="card-section">
           <div class="form-row form-row-2">
@@ -1216,6 +1295,13 @@
       });
     });
 
+    wrap.querySelectorAll('[data-var-check]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        state.variaveis[cb.dataset.varCheck] = cb.checked;
+        saveDraftToSession();
+      });
+    });
+
     wrap.querySelectorAll('[data-var-seg]').forEach(btn => {
       btn.addEventListener('click', () => {
         const key = btn.dataset.varSeg;
@@ -1232,7 +1318,6 @@
     updateHorarioHint();
     updateFaseLabels();
     renderEntradaModoUI();
-    $('pjeInput').value = state.pjeRaw || '';
     renderPartyUI('ativo');
     renderPartyUI('passivo');
     renderOuvinteUI();
@@ -1246,77 +1331,7 @@
     }
   }
 
-  /* ---------- Extração do Espelho do PJe (Passo 1 — Suporta Múltiplos Polos) ---------- */
-  function mapExtractedParty(ext, isPassivo) {
-    const p = createDefaultParty(isPassivo);
-    if (ext.nome) p.nome = ext.nome;
-    if (ext.doc) p.doc = ext.doc;
-    p.genero = ext.genero || 'a';
-    if (ext.temAdv) {
-      p.temAdv = true;
-      p.advNome = ext.advNome || '';
-      p.advOab = ext.advOab || '';
-      p.advGenero = ext.advGenero || 'F';
-    }
-    if (!isPassivo && ext.peticaoId) {
-      p.ausenciaPetId = ext.peticaoId;
-    }
-    if (isPassivo && ext.isNaoCitado) {
-      p.presente = false;
-      p.ausenciaMotivo = 'mandado_negativo';
-      if (ext.certidaoId) p.ausenciaCertId = ext.certidaoId;
-    }
-    return p;
-  }
-
-  function handleExtractPje() {
-    const raw = $('pjeInput').value.trim();
-    state.pjeRaw = raw;
-    if (!raw) {
-      showToast('Cole o espelho do PJe ou use "Adicionar manualmente".', 'error');
-      $('pjeInput').focus();
-      return;
-    }
-
-    const parsed = U.extractPjeData(raw);
-    if (!parsed) {
-      showToast('Não foi possível identificar os dados no texto colado.', 'error');
-      return;
-    }
-
-    state.fase = parsed.fase;
-
-    if (parsed.ativos && parsed.ativos.length > 0) {
-      state.ativos = parsed.ativos.map(a => mapExtractedParty(a, false));
-      state.activeAtivoIdx = 0;
-    }
-    if (parsed.passivos && parsed.passivos.length > 0) {
-      state.passivos = parsed.passivos.map(p => mapExtractedParty(p, true));
-      state.activePassivoIdx = 0;
-    }
-
-    state.modeloManual = false;
-    syncModelIfAutomatic();
-    updateFaseLabels();
-    renderEntradaModoUI();
-    renderPartyUI('ativo');
-    renderPartyUI('passivo');
-    saveDraftToSession();
-
-    const resumo = [];
-    if (parsed.ativos && parsed.ativos.length) resumo.push(`${parsed.ativos.length} Polo(s) Ativo(s)`);
-    if (parsed.passivos && parsed.passivos.length) resumo.push(`${parsed.passivos.length} Polo(s) Passivo(s)`);
-    const temAlgumAdv = state.ativos.some(a => a.temAdv) || state.passivos.some(p => p.temAdv);
-    if (temAlgumAdv) resumo.push('Advogado/OAB');
-
-    $('pjeFeedback').textContent = resumo.length
-      ? `Extraído: ${resumo.join(' • ')}`
-      : 'Texto processado — confira nos passos seguintes.';
-
-    showToast('Dados puxados do PJe com sucesso.');
-  }
-
-  /* ---------- Geração, Prévia e Cópia Rica para PJe ---------- */
+  /* ---------- Geração, Prévia e Cópia em Texto Limpo para PJe ---------- */
   function getOutputPlainText() {
     const outEl = $('termoOutput');
     const paragraphs = Array.from(outEl.querySelectorAll('p'));
@@ -1386,47 +1401,26 @@
       return;
     }
 
-    const richHtml = `<div>${$('termoOutput').innerHTML.trim()}</div>`;
-
     try {
-      if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
-        const htmlBlob = new Blob([richHtml], { type: 'text/html' });
-        const textBlob = new Blob([plainText], { type: 'text/plain' });
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob })
-        ]);
-        showToast('Termo copiado com negritos prontos para o PJe.');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(plainText);
+        showToast('Termo copiado em texto limpo para o PJe.');
         return;
       }
-      throw new Error('ClipboardItem unavailable');
+      throw new Error('Clipboard writeText unavailable');
     } catch (_) {
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(plainText);
-          showToast('Termo copiado (texto simples).');
-          return;
-        }
-        throw new Error('fallback');
+        const ta = document.createElement('textarea');
+        ta.value = plainText;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Termo copiado em texto limpo para o PJe.');
       } catch (_) {
-        try {
-          const tmp = document.createElement('div');
-          tmp.innerHTML = richHtml;
-          tmp.style.position = 'fixed';
-          tmp.style.left = '-9999px';
-          tmp.setAttribute('contenteditable', 'true');
-          document.body.appendChild(tmp);
-          const sel = window.getSelection();
-          const range = document.createRange();
-          range.selectNodeContents(tmp);
-          sel.removeAllRanges();
-          sel.addRange(range);
-          document.execCommand('copy');
-          sel.removeAllRanges();
-          tmp.remove();
-          showToast('Termo copiado para a área de transferência.');
-        } catch (_) {
-          showToast('Selecione o texto do termo e pressione Ctrl+C.', 'error');
-        }
+        showToast('Selecione o texto do termo e pressione Ctrl+C.', 'error');
       }
     }
   }
@@ -1463,7 +1457,7 @@
     }
 
     // 2. Extinção / Desistência / Ausência do autor com extinção
-    if (modeloId === 'extincao_art51') {
+    if (modeloId === 'extincao_art51' || modeloId === 'execucao_extincao') {
       return 'EXTINTA';
     }
     if (modeloId === 'obito' && state.variaveis && state.variaveis.obitoAcao === 'extincao_obito') {
@@ -1473,8 +1467,11 @@
     // 3. Redesignação / Remarcação / Citação pendente com nova data
     if (
       modeloId === 'redesignacao_novo_endereco' ||
+      modeloId === 'execucao_redesignacao' ||
       modeloId === 'pesquisa_sisbajud_infojud' ||
+      modeloId === 'execucao_pesquisa_endereco' ||
       modeloId === 'consulta_secretaria' ||
+      modeloId === 'execucao_consulta_secretaria' ||
       modeloId === 'indeferimento_pesquisa_eleusa'
     ) {
       return 'REDESIGNADA';
@@ -1483,10 +1480,12 @@
     // 4. Sem acordo / Infrutífera / AIJ / Julgamento Antecipado / Revelia sem acordo
     if (
       modeloId === 'infrutifera' ||
+      modeloId === 'execucao_infrutifera' ||
       modeloId === 'infrutifera_julgamento_antecipado' ||
       modeloId === 'infrutifera_aij' ||
       modeloId === 'revelia_art20' ||
-      modeloId === 'suspensao_arquivamento'
+      modeloId === 'suspensao_arquivamento' ||
+      modeloId === 'execucao_suspensao'
     ) {
       return 'NEGATIVA';
     }
@@ -1646,11 +1645,10 @@
     state.conciliadorId = concId;
     state.juizId = juizId;
     state.horario = horarioAtual;
-    $('pjeFeedback').textContent = '';
 
     renderAllWorkbenchUI();
     showScreen('workbench');
-    goToStep(1);
+    setStep(1);
     saveDraftToSession();
     showToast('Nova audiência iniciada — campos limpos.');
   }
@@ -1713,6 +1711,14 @@
     document.querySelectorAll(`[data-${prefix}-preposto]`).forEach(btn => {
       btn.addEventListener('click', () => {
         getParty().prepostoTipo = btn.dataset[`${prefix}Preposto`];
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      });
+    });
+
+    document.querySelectorAll(`[data-${prefix}-qualidade]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        getParty().prepostoQualidade = btn.dataset[`${prefix}Qualidade`];
         renderPartyUI(prefix);
         saveDraftToSession();
       });
@@ -1955,14 +1961,7 @@
         state.modeloManual = false;
         syncModelIfAutomatic();
         updateFaseLabels();
-        saveDraftToSession();
-      });
-    });
-
-    document.querySelectorAll('[data-entrada-modo]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.entradaModo = btn.dataset.entradaModo;
-        renderEntradaModoUI();
+        renderStep4UI();
         saveDraftToSession();
       });
     });
@@ -1998,20 +1997,6 @@
       if (rem) {
         removeParty(rem.dataset.manualRemove, Number(rem.dataset.idx));
       }
-    });
-
-    $('pjeInput').addEventListener('input', e => {
-      state.pjeRaw = e.target.value;
-      saveDraftToSession();
-    });
-
-    $('btnPuxarPje').addEventListener('click', handleExtractPje);
-    $('btnLimparPje').addEventListener('click', () => {
-      $('pjeInput').value = '';
-      $('pjeFeedback').textContent = '';
-      state.pjeRaw = '';
-      saveDraftToSession();
-      $('pjeInput').focus();
     });
 
     // Passos 2 e 3

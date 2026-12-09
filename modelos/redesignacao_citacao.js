@@ -1,10 +1,6 @@
 /* ==========================================================================
    modelos/redesignacao_citacao.js — Redesignação / Renovação de Mandado
-   Modalidades oficiais:
-   1) Novo endereço informado (Mandado padrão)
-   2) Mandado + Citação via WhatsApp
-   3) Mandado fora do horário previsto em lei (art. 212, § 2º, CPC)
-   4) Prazo para indicar novo endereço
+   Rito de Conhecimento
    ========================================================================== */
 
 (function (global) {
@@ -12,19 +8,20 @@
 
   global.CejuscModelos.register({
     id: 'redesignacao_novo_endereco',
+    rito: 'conhecimento',
     categoria: '3. Citação, Redesignação e Pesquisa de Endereço',
     titulo: 'Redesignação / Renovação de Mandado (Novo Endereço, WhatsApp ou Art. 212 CPC)',
     subtitulo: 'Nova data pela Secretaria com mandado padrão, WhatsApp, fora do horário legal ou prazo',
     tipoDecisao: 'DESPACHO',
-    fase: null,
 
     manifestacaoAtivo(ctx) {
       const { U, v, roles } = ctx;
       const tipo = v.redesigTipo || 'endereco_informado';
+      const cond = global.CejuscModelos.buildRequerimentoCondicional(ctx);
 
       if (tipo === 'prazo_endereco') {
         const dias = parseInt(v.redesigPrazoDias, 10) || 5;
-        return `requerendo o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para indicação de novo endereço ${roles.doPassivo}`;
+        return `requerendo o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para indicação de novo endereço ${roles.doPassivo}${cond}`;
       }
 
       const end = String(v.redesigEndereco || '').trim();
@@ -35,7 +32,7 @@
         const endRef = end ? ` (${end})` : '';
         return (
           `requerendo a renovação do mandado de citação no endereço anteriormente indicado${endRef}, ` +
-          `solicitando que a diligência seja realizada fora do horário previsto em lei`
+          `solicitando que a diligência seja realizada fora do horário previsto em lei${cond}`
         );
       }
 
@@ -44,19 +41,19 @@
         if (end) txt += ` no endereço atualizado: ${end}`;
         if (zap) txt += `, e informando o contato para tentativa de citação eletrônica via WhatsApp: ${zap}`;
         else txt += ', requerendo ainda autorização para citação eletrônica via WhatsApp';
-        return txt;
+        return txt + cond;
       }
 
       if (petId) {
         return (
           `que peticionou no ID ${petId}, requerendo a renovação do mandado de citação ` +
-          `para ${roles.passivoArtigo} no endereço atualizado indicado${end ? `: ${end}` : ''}`
+          `para ${roles.passivoArtigo} no endereço atualizado indicado${end ? `: ${end}` : ''}${cond}`
         );
       }
 
       return (
         `requerendo a redesignação da audiência de conciliação e a renovação do mandado de citação ` +
-        `para ${roles.passivoArtigo} no endereço indicado${end ? `: ${end}` : ' nos autos'}`
+        `para ${roles.passivoArtigo} no endereço indicado${end ? `: ${end}` : ' nos autos'}${cond}`
       );
     },
 
@@ -68,7 +65,7 @@
       } = ctx;
 
       const tipo = v.redesigTipo || 'endereco_informado';
-      const blocks = [`**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`];
+      const blocks = [`Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`];
 
       if (tipo === 'prazo_endereco') {
         const dias = parseInt(v.redesigPrazoDias, 10) || 5;

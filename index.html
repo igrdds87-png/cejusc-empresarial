@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,800&display=swap" />
-  <link rel="stylesheet" href="style.css?v=20261127-7" />
+  <link rel="stylesheet" href="style.css?v=20261209-2" />
 </head>
 <body>
   <!-- =========================================================
@@ -359,7 +359,7 @@
             <div class="stepper-nav" role="tablist" aria-label="Passos do termo">
               <button type="button" class="step-pill active" data-step="1" role="tab" aria-selected="true">
                 <span class="step-num">1</span>
-                <span class="step-lbl">Horário &amp; PJe</span>
+                <span class="step-lbl">Horário &amp; Partes</span>
               </button>
               <button type="button" class="step-pill" data-step="2" role="tab" aria-selected="false">
                 <span class="step-num">2</span>
@@ -380,11 +380,11 @@
           </div>
 
           <div class="stepper-body">
-            <!-- PASSO 1 — Horário & Entrada de Dados (Espelho PJe Opcional ou Manual) -->
+            <!-- PASSO 1 — Horário, Rito e Adição Manual das Partes -->
             <div class="step-panel" id="step-1" data-step-panel="1">
               <div class="step-title-block">
                 <h1>Passo 1 — Horário &amp; Dados Iniciais</h1>
-                <p>Defina o horário e a classe/fase. Você pode colar o espelho do PJe (opcional) ou adicionar as partes manualmente.</p>
+                <p>Defina o horário, o rito processual e adicione as partes diretamente abaixo.</p>
               </div>
 
               <div class="form-row form-row-2">
@@ -395,45 +395,17 @@
                 </div>
 
                 <div class="field">
-                  <label>Classe / Fase</label>
-                  <div class="segmented" role="group" aria-label="Fase processual">
+                  <label>Classe / Rito Processual</label>
+                  <div class="segmented" role="group" aria-label="Rito processual">
                     <button type="button" class="seg-btn active" data-fase="conhecimento">Conhecimento</button>
                     <button type="button" class="seg-btn" data-fase="execucao">Execução</button>
                   </div>
-                  <span class="field-hint" id="faseHint">Requerente / Requerida</span>
+                  <span class="field-hint" id="faseHint">Requerente / Requerida • Apenas modelos de Conhecimento</span>
                 </div>
               </div>
 
-              <div class="field">
-                <label>Como deseja informar as partes? <span class="label-optional">(opcional)</span></label>
-                <div class="segmented" role="group" aria-label="Modo de entrada das partes">
-                  <button type="button" class="seg-btn active" data-entrada-modo="pje">Espelho do PJe (opcional)</button>
-                  <button type="button" class="seg-btn" data-entrada-modo="manual">Adicionar manualmente</button>
-                </div>
-              </div>
-
-              <!-- Opção A: Espelho do PJe (opcional) -->
-              <div class="card-section" id="entradaPjeBox">
-                <div class="section-row-head">
-                  <label for="pjeInput" class="section-label">Espelho do PJe <span class="label-optional">(opcional)</span></label>
-                  <button type="button" class="btn-link" id="btnLimparPje">Limpar colagem</button>
-                </div>
-                <textarea
-                  id="pjeInput"
-                  class="control control-textarea"
-                  rows="5"
-                  placeholder="Cole aqui o bloco Polo ativo / Polo passivo do PJe (ou clique em Próximo para preencher nos passos 2 e 3)...&#10;Ex.: C. A. CARVALHO NETO LTDA - CNPJ: 16.826.639/0001-60 (AUTOR)&#10;TATIANE DOS ANJOS BARROS - OAB AP3722-A (ADVOGADO)"
-                ></textarea>
-                <div class="pje-actions">
-                  <button type="button" class="btn btn-secondary" id="btnPuxarPje">
-                    <span>Puxar Dados do PJe</span>
-                  </button>
-                  <span class="pje-feedback" id="pjeFeedback"></span>
-                </div>
-              </div>
-
-              <!-- Opção B: Adição Manual Rápida (suporta múltiplos polos ativos e passivos) -->
-              <div class="card-section hidden" id="entradaManualBox">
+              <!-- Adição Manual Direta (suporta múltiplos polos ativos e passivos) -->
+              <div class="card-section" id="entradaManualBox">
                 <div class="manual-polo-block">
                   <div class="section-row-head">
                     <p class="subcard-title" id="manualAtivoNomeLabel">Polo Ativo (Requerente)</p>
@@ -450,7 +422,7 @@
                   <div id="manualPassivosList" class="manual-party-list"></div>
                 </div>
 
-                <span class="field-hint">Os dados digitados aqui ficam sincronizados com os Passos 2 e 3 (presença, preposto e advogado de cada parte).</span>
+                <span class="field-hint">Os dados digitados aqui ficam sincronizados com os Passos 2 e 3 (presença, representante e advogado de cada parte).</span>
               </div>
             </div>
 
@@ -486,11 +458,21 @@
               <div id="ativoPresenteBox" class="conditional-stack">
                 <div class="card-section">
                   <div class="field">
-                    <label>Preposto(a)</label>
-                    <div class="segmented" role="group" aria-label="Tipo de preposto polo ativo">
+                    <label>Representante da Empresa</label>
+                    <div class="segmented" role="group" aria-label="Tipo de representante polo ativo">
                       <button type="button" class="seg-btn active" data-ativo-preposto="nao">Não</button>
                       <button type="button" class="seg-btn" data-ativo-preposto="oficial">Oficial (CPF auto)</button>
                       <button type="button" class="seg-btn" data-ativo-preposto="avulso">Avulso</button>
+                    </div>
+                  </div>
+
+                  <div id="ativoRepQualidadeWrap" class="hidden sub-fields">
+                    <div class="field">
+                      <label>Qualidade / Vínculo do Representante</label>
+                      <div class="segmented" role="group" aria-label="Vínculo do representante polo ativo">
+                        <button type="button" class="seg-btn active" data-ativo-qualidade="preposto">Preposto</button>
+                        <button type="button" class="seg-btn" data-ativo-qualidade="proprietario">Proprietário / Sócio-Administrador</button>
+                      </div>
                     </div>
                   </div>
 
@@ -505,19 +487,19 @@
                   <div id="ativoPrepostoAvulsoWrap" class="hidden sub-fields">
                     <div class="form-row form-row-2">
                       <div class="field">
-                        <label for="ativoPrepostoNome">Nome do(a) Preposto(a)</label>
+                        <label for="ativoPrepostoNome">Nome do(a) Representante</label>
                         <input type="text" id="ativoPrepostoNome" class="control" placeholder="Nome completo" />
                       </div>
                       <div class="field">
-                        <label for="ativoPrepostoCpf">CPF do(a) Preposto(a)</label>
+                        <label for="ativoPrepostoCpf">CPF do(a) Representante</label>
                         <input type="text" id="ativoPrepostoCpf" class="control" placeholder="000.000.000-00" />
                       </div>
                     </div>
                     <div class="field">
-                      <label>Gênero do(a) Preposto(a)</label>
+                      <label>Gênero do(a) Representante</label>
                       <div class="segmented" role="group">
-                        <button type="button" class="seg-btn active" data-ativo-prepgen="F">Preposta (F)</button>
-                        <button type="button" class="seg-btn" data-ativo-prepgen="M">Preposto (M)</button>
+                        <button type="button" class="seg-btn active" data-ativo-prepgen="F">Feminino (F)</button>
+                        <button type="button" class="seg-btn" data-ativo-prepgen="M">Masculino (M)</button>
                       </div>
                     </div>
                   </div>
@@ -644,11 +626,21 @@
               <div id="passivoPresenteBox" class="conditional-stack">
                 <div class="card-section">
                   <div class="field">
-                    <label>Preposto(a)</label>
-                    <div class="segmented" role="group">
+                    <label>Representante da Empresa</label>
+                    <div class="segmented" role="group" aria-label="Tipo de representante polo passivo">
                       <button type="button" class="seg-btn active" data-passivo-preposto="nao">Não</button>
                       <button type="button" class="seg-btn" data-passivo-preposto="oficial">Oficial (CPF auto)</button>
                       <button type="button" class="seg-btn" data-passivo-preposto="avulso">Avulso</button>
+                    </div>
+                  </div>
+
+                  <div id="passivoRepQualidadeWrap" class="hidden sub-fields">
+                    <div class="field">
+                      <label>Qualidade / Vínculo do Representante</label>
+                      <div class="segmented" role="group" aria-label="Vínculo do representante polo passivo">
+                        <button type="button" class="seg-btn active" data-passivo-qualidade="preposto">Preposto</button>
+                        <button type="button" class="seg-btn" data-passivo-qualidade="proprietario">Proprietário / Sócio-Administrador</button>
+                      </div>
                     </div>
                   </div>
 
@@ -663,19 +655,19 @@
                   <div id="passivoPrepostoAvulsoWrap" class="hidden sub-fields">
                     <div class="form-row form-row-2">
                       <div class="field">
-                        <label for="passivoPrepostoNome">Nome do(a) Preposto(a)</label>
+                        <label for="passivoPrepostoNome">Nome do(a) Representante</label>
                         <input type="text" id="passivoPrepostoNome" class="control" placeholder="Nome completo" />
                       </div>
                       <div class="field">
-                        <label for="passivoPrepostoCpf">CPF do(a) Preposto(a)</label>
+                        <label for="passivoPrepostoCpf">CPF do(a) Representante</label>
                         <input type="text" id="passivoPrepostoCpf" class="control" placeholder="000.000.000-00" />
                       </div>
                     </div>
                     <div class="field">
-                      <label>Gênero do(a) Preposto(a)</label>
+                      <label>Gênero do(a) Representante</label>
                       <div class="segmented" role="group">
-                        <button type="button" class="seg-btn active" data-passivo-prepgen="F">Preposta (F)</button>
-                        <button type="button" class="seg-btn" data-passivo-prepgen="M">Preposto (M)</button>
+                        <button type="button" class="seg-btn active" data-passivo-prepgen="F">Feminino (F)</button>
+                        <button type="button" class="seg-btn" data-passivo-prepgen="M">Masculino (M)</button>
                       </div>
                     </div>
                   </div>
@@ -842,7 +834,7 @@
         <section class="pane pane-output" aria-label="Prévia do termo de audiência">
           <div class="pane-header output-header">
             <h2>Termo de Audiência</h2>
-            <p class="pane-sub">Prévia editável pronta para cópia rica no PJe.</p>
+            <p class="pane-sub">Prévia editável em texto limpo pronta para cópia no PJe.</p>
           </div>
 
           <div class="alert-strip hidden" id="outputAlertStrip" role="alert"></div>
@@ -1116,33 +1108,31 @@
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <!-- Dados e utilitários base -->
-  <script src="js/default_data.js?v=20261130-1"></script>
-  <script src="js/utils.js?v=20261130-1"></script>
+  <script src="js/default_data.js?v=20261209-2"></script>
+  <script src="js/utils.js?v=20261209-2"></script>
 
-  <!-- Catálogo e 14 Modelos Oficiais de Termos (pasta modelos/, organizados por categoria) -->
-  <script src="modelos/catalogo_modelos.js?v=20261130-1"></script>
-  <!-- 1. Acordo (Homologação) -->
-  <script src="modelos/acordo_conhecimento.js?v=20261130-1"></script>
-  <script src="modelos/acordo_execucao.js?v=20261130-1"></script>
-  <!-- 2. Sem Acordo / Infrutífera -->
-  <script src="modelos/infrutifera_julgamento_antecipado.js?v=20261130-1"></script>
-  <script src="modelos/infrutifera_aij.js?v=20261130-1"></script>
-  <script src="modelos/infrutifera_vara_origem.js?v=20261130-1"></script>
-  <!-- 3. Citação, Redesignação e Pesquisa de Endereço -->
-  <script src="modelos/redesignacao_citacao.js?v=20261130-1"></script>
-  <script src="modelos/pesquisa_sisbajud_infojud.js?v=20261130-1"></script>
-  <script src="modelos/indeferimento_pesquisa_eleusa.js?v=20261130-1"></script>
-  <script src="modelos/consulta_secretaria.js?v=20261130-1"></script>
-  <!-- 4. Revelia e Extinção -->
-  <script src="modelos/revelia_art20.js?v=20261130-1"></script>
-  <script src="modelos/extincao_art51.js?v=20261130-1"></script>
-  <!-- 5. Suspensão e Casos Especiais -->
-  <script src="modelos/suspensao_arquivamento.js?v=20261130-1"></script>
-  <script src="modelos/obito.js?v=20261130-1"></script>
-  <script src="modelos/empresa_baixada.js?v=20261130-1"></script>
+  <!-- Catálogo e Modelos Oficiais (separação estrita Conhecimento vs. Execução) -->
+  <script src="modelos/catalogo_modelos.js?v=20261209-2"></script>
+  <!-- Rito: Conhecimento -->
+  <script src="modelos/acordo_conhecimento.js?v=20261209-2"></script>
+  <script src="modelos/infrutifera_julgamento_antecipado.js?v=20261209-2"></script>
+  <script src="modelos/infrutifera_aij.js?v=20261209-2"></script>
+  <script src="modelos/infrutifera_vara_origem.js?v=20261209-2"></script>
+  <script src="modelos/redesignacao_citacao.js?v=20261209-2"></script>
+  <script src="modelos/pesquisa_sisbajud_infojud.js?v=20261209-2"></script>
+  <script src="modelos/indeferimento_pesquisa_eleusa.js?v=20261209-2"></script>
+  <script src="modelos/consulta_secretaria.js?v=20261209-2"></script>
+  <script src="modelos/revelia_art20.js?v=20261209-2"></script>
+  <script src="modelos/extincao_art51.js?v=20261209-2"></script>
+  <script src="modelos/suspensao_arquivamento.js?v=20261209-2"></script>
+  <script src="modelos/obito.js?v=20261209-2"></script>
+  <script src="modelos/empresa_baixada.js?v=20261209-2"></script>
+  <!-- Rito: Execução -->
+  <script src="modelos/acordo_execucao.js?v=20261209-2"></script>
+  <script src="modelos/execucao_desfechos.js?v=20261209-2"></script>
 
   <!-- Motor principal e interface -->
-  <script src="js/manual_prompt.js?v=20261130-1"></script>
-  <script src="js/app.js?v=20261130-1"></script>
+  <script src="js/manual_prompt.js?v=20261209-2"></script>
+  <script src="js/app.js?v=20261209-2"></script>
 </body>
 </html>

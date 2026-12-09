@@ -1,6 +1,5 @@
 /* ==========================================================================
    modelos/infrutifera_aij.js — Sem Acordo com Designação de AIJ
-   Audiência de Instrução e Julgamento por videoconferência (Zoom + FECOMÉRCIO)
    ========================================================================== */
 
 (function (global) {
@@ -8,11 +7,11 @@
 
   global.CejuscModelos.register({
     id: 'infrutifera_aij',
+    rito: 'conhecimento',
     categoria: '2. Sem Acordo / Infrutífera',
     titulo: 'Infrutífera — Designação de AIJ (Videoconferência Zoom)',
     subtitulo: 'Designa Audiência de Instrução e Julgamento com link Zoom e aviso FECOMÉRCIO',
     tipoDecisao: 'DESPACHO',
-    fase: null,
 
     gerar(ctx) {
       const { U, v, juizTrans } = ctx;
@@ -36,11 +35,11 @@
 
       const dataHoraClause = dataInfo
         ? `para o dia ${dataStr} às\u00A0${horaFmt}`
-        : `para data a ser designada pela Secretaria`;
+        : 'para data a ser designada pela Secretaria';
 
       return [
         relato,
-        `**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`,
+        `Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`,
         `Designo audiência de Instrução e Julgamento ${dataHoraClause}, a qual ocorrerá por meio de videoconferência. ` +
         `Saem os presentes, neste ato, intimados, bem como cientificados que deverão apresentar provas documentais ou testemunhais para o deslinde da causa.`,
         `Link para acesso à audiência por videoconferência:\nAplicativo Zoom Meeting\n${link}\nID da reunião: ${reuniaoId}`,

@@ -2036,12 +2036,15 @@ html, body {
 /* Toast */
 .toast-container {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 99;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
+  max-width: calc(100vw - 28px);
   pointer-events: none;
 }
 
@@ -2073,6 +2076,61 @@ html, body {
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Blocos de Requerimentos Condicionais (Passo 4) */
+.cond-req-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.cond-req-group {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cond-req-title {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #005eb8;
+  letter-spacing: 0.02em;
+}
+
+[data-theme="dark"] .cond-req-title {
+  color: #7dd3fc;
+}
+
+.cond-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.cond-check-row input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: #005eb8;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.termo-editor strong,
+.termo-editor b {
+  font-weight: 400;
 }
 
 /* ==========================================================================
@@ -2303,7 +2361,8 @@ html, body {
   .workbench-screen {
     height: auto;
     min-height: 100vh;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: visible;
   }
   .workspace-grid {
     grid-template-columns: 1fr;
@@ -2332,12 +2391,49 @@ html, body {
   .step-lbl {
     display: none;
   }
-  .topbar-inner,
+  .topbar {
+    height: auto;
+    min-height: 54px;
+    padding: 8px 0;
+  }
+  .topbar-inner {
+    padding-left: 14px;
+    padding-right: 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .topbar-left {
+    flex: 1 1 auto;
+    gap: 8px;
+  }
+  .topbar-right {
+    gap: 6px;
+    margin-left: auto;
+  }
+  .btn-back {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .brand-name {
+    font-size: 11.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .workbench-screen .topbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .workbench-screen .team-summary-btn {
+    max-width: calc(100% - 86px);
+  }
   .workbench-main {
     padding-left: 14px;
     padding-right: 14px;
   }
-  .team-summary-btn {
-    max-width: 190px;
+  .ficha-main {
+    padding: 18px 14px 16px;
+  }
+  .ficha-card {
+    padding: 18px 16px;
   }
 }

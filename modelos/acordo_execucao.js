@@ -1,5 +1,5 @@
 /* ==========================================================================
-   modelos/acordo_execucao.js — Acordo (Fase de Execução)
+   modelos/acordo_execucao.js — Acordo (Rito de Execução)
    Homologação com arquivamento independente de intimação
    ========================================================================== */
 
@@ -8,11 +8,11 @@
 
   global.CejuscModelos.register({
     id: 'acordo_execucao',
-    categoria: '1. Acordo (Homologação)',
+    rito: 'execucao',
+    categoria: '1. Acordo (Execução)',
     titulo: 'Acordo — Execução',
     subtitulo: 'Homologação com arquivamento independente de intimação',
     tipoDecisao: 'SENTENÇA',
-    fase: 'execucao',
 
     gerar(ctx) {
       const { roles, juizTrans } = ctx;
@@ -24,11 +24,11 @@
 
       const blocks = [
         clausulas,
-        `**Em seguida, ${juizTrans} proferiu a seguinte SENTENÇA:**`
+        `Em seguida, ${juizTrans} proferiu a seguinte SENTENÇA:`
       ];
 
       const ativoSemCarta = (ctx.ativos || []).find(
-        a => a.presente && a.prepostoTipo !== 'nao' && a.cartaTipo === 'prazo'
+        a => a.presente && a.prepostoTipo !== 'nao' && a.prepostoQualidade !== 'proprietario' && a.cartaTipo === 'prazo'
       );
       if (ativoSemCarta) {
         blocks.push(

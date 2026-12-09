@@ -1,6 +1,6 @@
 /* ==========================================================================
    modelos/indeferimento_pesquisa_eleusa.js — Indeferimento Pesquisa de Endereço
-   Diretriz Dra. Eleusa — Prazo de 15 dias sob pena de extinção (art. 20, § 4º, Res. 001/96)
+   Rito de Conhecimento — Diretriz Dra. Eleusa
    ========================================================================== */
 
 (function (global) {
@@ -8,11 +8,11 @@
 
   global.CejuscModelos.register({
     id: 'indeferimento_pesquisa_eleusa',
+    rito: 'conhecimento',
     categoria: '3. Citação, Redesignação e Pesquisa de Endereço',
     titulo: 'Indeferimento Pesquisa de Endereço (Dra. Eleusa)',
     subtitulo: 'Prazo de 15 dias sob pena de extinção (art. 20, § 4º, Res. 001/96)',
     tipoDecisao: 'DESPACHO',
-    fase: null,
 
     manifestacaoAtivo(ctx) {
       const { v, roles } = ctx;
@@ -31,7 +31,7 @@
       const intimeCap = intimeAtivo.charAt(0).toUpperCase() + intimeAtivo.slice(1);
 
       return [
-        `**Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:**`,
+        `Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`,
         `Indefiro o pedido de pesquisa de endereço, por ora, considerando que ${roles.ativoArtigo} ` +
         `${verboComprovou} nos autos o esgotamento dos meios próprios de busca. ` +
         `${intimeCap}${porMeioAdv} para fornecer o endereço atualizado ${roles.doPassivo} ` +
