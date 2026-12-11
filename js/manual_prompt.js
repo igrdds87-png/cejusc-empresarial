@@ -181,7 +181,11 @@
         seg += `, conforme carta de preposição no ID ${String(party.cartaId).trim()}`;
       } else if (party.cartaTipo === 'prazo') {
         const dias = parseInt(party.cartaPrazoDias, 10) || 5;
-        seg += `, sem apresentação de carta de preposição, concedido o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para juntada aos autos`;
+        seg += `, requerendo o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para juntada da respectiva carta de preposição aos autos`;
+      }
+    } else if (qualidade === 'proprietario') {
+      if (party.atoTipo === 'id' && String(party.atoId || '').trim()) {
+        seg += `, conforme contrato social/atos constitutivos no ID ${String(party.atoId).trim()}`;
       }
     }
 
@@ -207,10 +211,18 @@
     let seg = `, ${acomp} ${advExpr}, ${U.formatLawyerName(advNomeClean, advGen)}`;
 
     const oab = U.formatOab(party.advOab);
-    if (oab) seg += ` - ${oab}`;
+    if (oab) seg += `, ${oab}`;
 
+    const sit = party.advSituacao || 'procuracao';
     const procId = String(party.advProcId || '').trim();
-    if (procId) seg += `, procuração ID ${procId}`;
+    if (sit === 'substabelecimento') {
+      seg += procId ? `, conforme substabelecimento no ID ${procId}` : ', conforme substabelecimento nos autos';
+    } else if (sit === 'prazo') {
+      const dias = parseInt(party.advPrazoDias, 10) || 5;
+      seg += `, que requer o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para juntada de procuração/substabelecimento aos autos`;
+    } else if (procId) {
+      seg += `, conforme procuração no ID ${procId}`;
+    }
 
     return seg;
   }
@@ -223,39 +235,62 @@
     return '';
   }
 
-  function buildAtivoInlineManifestation(state, roles, party) {
+  function buildPedidoAutoraParagraph(state, roles, ativos, passivos) {
     const U = getUtils();
-    const isAtivoPresente = party.presente || (!party.presente && party.ausenciaMotivo === 'so_advogado');
-    if (!isAtivoPresente) return '';
+    const ativoPresente = ativos.find(a => a.presente || (!a.presente && a.ausenciaMotivo === 'so_advogado'));
+    const modeloObj = global.CejuscModelos && global.CejuscModelos.getById(state.modelo, state.fase);
+    if (!modeloObj || typeof modeloObj.manifestacaoAtivo !== 'function') return '';
 
-    const modeloObj = global.CejuscModelos && global.CejuscModelos.getById(state.modelo);
-    if (modeloObj && typeof modeloObj.manifestacaoAtivo === 'function') {
-      return modeloObj.manifestacaoAtivo({
-        state,
-        v: state.variaveis || {},
-        U,
-        roles,
-        party
-      }) || '';
+    // Para redesignação com novo endereço informado, permite gerar mesmo se autora ausente/peticionou
+    if (!ativoPresente && state.modelo !== 'redesignacao_novo_endereco' && state.modelo !== 'execucao_redesignacao') {
+      return '';
     }
 
-    return '';
+    const firstPassivoCert = (passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
+    const raw = modeloObj.manifestacaoAtivo({
+      state,
+      v: state.variaveis || {},
+      U,
+      roles,
+      party: ativoPresente || ativos[0],
+      firstPassivoCert
+    });
+    const text = String(raw || '').trim();
+    if (!text) return '';
+
+    // Se o modelo já devolveu frase completa começando por sujeito ("A parte requerente..."), usa direto
+    if (/^(A\s+parte|As\s+partes|O\s+requerente|A\s+requerente|Os\s+requerentes|As\s+requerentes|O\s+exequente|A\s+exequente|Os\s+exequentes|As\s+exequentes)/i.test(text)) {
+      return text.endsWith('.') ? text : text + '.';
+    }
+
+    const sujeito = roles.ativoArtigo.charAt(0).toUpperCase() + roles.ativoArtigo.slice(1);
+    const body = text.replace(/\.$/, '');
+    if (/^requerendo\b/i.test(body)) {
+      const verbo = roles.pluralAtivo ? 'requereram' : 'requereu';
+      return `${sujeito} ${body.replace(/^requerendo\b/i, verbo)}.`;
+    }
+    if (/^informando\b/i.test(body)) {
+      const verbo = roles.pluralAtivo ? 'informaram' : 'informou';
+      return `${sujeito} ${body.replace(/^informando\b/i, verbo)}.`;
+    }
+    if (/^que\s+peticionou\b/i.test(body)) {
+      return `${sujeito} ${body.replace(/^que\s+/i, '')}.`;
+    }
+    return `${sujeito} manifestou-se ${body}.`;
   }
 
-  function buildAtivoParagraph(party, fase, state, roles, attachInlineReq) {
+  function buildAtivoParagraph(party, fase, state, roles) {
     const U = getUtils();
     const role = getSinglePartyRole(fase, false, party.genero);
     const nomeUp = String(party.nome || '').trim().toUpperCase();
     const docStr = formatDocClause(party.doc);
     const nomeParte = nomeUp ? ` ${nomeUp}` : '';
-    const inlineReq = attachInlineReq ? buildAtivoInlineManifestation(state, roles, party) : '';
 
     if (party.presente) {
       let line = `Presente ${role.artigo}${nomeParte}${docStr}`;
-      // Regra estrita: REPRESENTANTE sempre antes de ADVOGADO
+      // Regra estrita: REPRESENTANTE sempre antes de ADVOGADO (sem misturar pedido da autora aqui)
       line += buildPrepostoSegment(party, role.g);
       line += buildAdvogadoSegment(party, role.g);
-      if (inlineReq) line += `, ${inlineReq}`;
       return line + '.';
     }
 
@@ -289,13 +324,20 @@
         const seuAdv = advGen === 'M' ? 'seu advogado' : 'sua advogada';
         line += `, comparecendo apenas ${seuAdv}, ${U.formatLawyerName(advNomeClean, advGen)}`;
         const oab = U.formatOab(party.advOab);
-        if (oab) line += ` - ${oab}`;
+        if (oab) line += `, ${oab}`;
+        const sit = party.advSituacao || 'procuracao';
         const procId = String(party.advProcId || '').trim();
-        if (procId) line += `, procuração ID ${procId}`;
+        if (sit === 'substabelecimento') {
+          line += procId ? `, conforme substabelecimento no ID ${procId}` : ', conforme substabelecimento nos autos';
+        } else if (sit === 'prazo') {
+          const dias = parseInt(party.advPrazoDias, 10) || 5;
+          line += `, que requer o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para juntada de procuração/substabelecimento aos autos`;
+        } else if (procId) {
+          line += `, conforme procuração no ID ${procId}`;
+        }
       } else {
         line += ', comparecendo apenas seu causídico';
       }
-      if (inlineReq) line += `, ${inlineReq}`;
       return line + '.';
     }
 
@@ -529,15 +571,9 @@
       `I - AUDIÊNCIA: Sessão de conciliação realizada em ${today.extenso} às${NBSP}${timeRange.inicial}, no CEJUSC Empresarial, localizado na Sede do SEBRAE-AP, pelo aplicativo ZOOM, conforme Ato Conjunto 614/2021. A sessão foi conduzida ${conducao}.`
     );
 
-    // 3. Qualificação de todos os Polos Ativos (anexa requerimento no último polo ativo presente)
-    let lastPresentAtivoIdx = -1;
-    ativos.forEach((a, idx) => {
-      if (a.presente || (!a.presente && a.ausenciaMotivo === 'so_advogado')) {
-        lastPresentAtivoIdx = idx;
-      }
-    });
-    ativos.forEach((a, idx) => {
-      blocks.push(buildAtivoParagraph(a, fase, state, roles, idx === lastPresentAtivoIdx));
+    // 3. Qualificação de todos os Polos Ativos (estritamente qualificação, sem pedido inline)
+    ativos.forEach(a => {
+      blocks.push(buildAtivoParagraph(a, fase, state, roles));
     });
 
     // 4. Qualificação de todos os Polos Passivos
@@ -549,8 +585,30 @@
     const ouvinteBlocks = buildOuvinteParagraphs(state.ouvinte);
     ouvinteBlocks.forEach(b => blocks.push(b));
 
-    // 6. Desfecho / Decisão Judicial
+    // 5.5. Pedido / Requerimento da Parte Autora em parágrafo próprio (abaixo do Polo Passivo)
+    const pedidoAutora = buildPedidoAutoraParagraph(state, roles, ativos, passivos);
+    if (pedidoAutora) blocks.push(pedidoAutora);
+
+    // 6. Desfecho / Decisão Judicial (reflete também prazo de juntada de procuração/substabelecimento se solicitado)
     const decisionBlocks = buildDecisionBlocks(state, roles, team, ativos, passivos);
+    const advPrazoAtivo = ativos.find(a => (a.presente || a.ausenciaMotivo === 'so_advogado') && a.temAdv && a.advSituacao === 'prazo');
+    const advPrazoPassivo = passivos.find(p => p.presente && p.temAdv && p.advSituacao === 'prazo');
+    if ((advPrazoAtivo || advPrazoPassivo) && decisionBlocks.length > 0 && global.CejuscModelos && global.CejuscModelos.buildPrazoDocumentoClause) {
+      const idxTrans = decisionBlocks.findIndex(b => /^Em seguida,/i.test(b));
+      if (idxTrans >= 0) {
+        const extraPrazos = [];
+        if (advPrazoAtivo) {
+          extraPrazos.push(global.CejuscModelos.buildPrazoDocumentoClause({ U, roles }, 'procuracao_substabelecimento', advPrazoAtivo.advPrazoDias || 5));
+        }
+        if (advPrazoPassivo) {
+          const diasP = parseInt(advPrazoPassivo.advPrazoDias, 10) || 5;
+          extraPrazos.push(
+            `Concedo o prazo de ${U.formatQuantidadeExtenso(diasP, 'dia', 'dias', false)} ${roles.aoPassivo} para juntada de procuração/substabelecimento aos autos.`
+          );
+        }
+        decisionBlocks.splice(idxTrans + 1, 0, ...extraPrazos);
+      }
+    }
     decisionBlocks.forEach(b => blocks.push(b));
 
     // 7. Cláusula final Art. 24 Res. 1074/2016-TJAP (texto limpo, SOMENTE quando houver parte presente)

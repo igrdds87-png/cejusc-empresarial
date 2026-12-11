@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,800&display=swap" />
-  <link rel="stylesheet" href="style.css?v=20261209-2" />
+  <link rel="stylesheet" href="style.css?v=20261211-1" />
 </head>
 <body>
   <!-- =========================================================
@@ -504,12 +504,26 @@
                     </div>
                   </div>
 
+                  <div id="ativoAtoWrap" class="hidden sub-fields">
+                    <div class="field">
+                      <label>Contrato social / atos constitutivos</label>
+                      <div class="segmented" role="group">
+                        <button type="button" class="seg-btn active" data-ativo-ato="dispensa">Dispensa</button>
+                        <button type="button" class="seg-btn" data-ativo-ato="id">Informar ID nos autos</button>
+                      </div>
+                    </div>
+                    <div id="ativoAtoIdWrap" class="field hidden">
+                      <label for="ativoAtoId">ID do contrato social / atos constitutivos (opcional)</label>
+                      <input type="text" id="ativoAtoId" class="control" placeholder="Ex.: 32908910" />
+                    </div>
+                  </div>
+
                   <div id="ativoCartaWrap" class="hidden sub-fields">
                     <div class="field">
                       <label>Carta de Preposição</label>
                       <div class="segmented" role="group">
-                        <button type="button" class="seg-btn active" data-ativo-carta="juntada">Juntada (ID)</button>
-                        <button type="button" class="seg-btn" data-ativo-carta="prazo">Prazo p/ juntar</button>
+                        <button type="button" class="seg-btn active" data-ativo-carta="juntada">Carta nos autos (ID)</button>
+                        <button type="button" class="seg-btn" data-ativo-carta="prazo">Prazo p/ juntada</button>
                       </div>
                     </div>
                     <div id="ativoCartaIdWrap" class="field">
@@ -587,9 +601,22 @@
                     <input type="text" id="ativoAdvOab" class="control" placeholder="Ex.: OAB/AP 3722-A" />
                   </div>
                   <div class="field">
-                    <label for="ativoAdvProcId">ID da Procuração (opcional)</label>
-                    <input type="text" id="ativoAdvProcId" class="control" placeholder="Ex.: 31900112" />
+                    <label for="ativoAdvSituacao">Situação da representação processual</label>
+                    <select id="ativoAdvSituacao" class="control">
+                      <option value="procuracao">Procuração nos autos</option>
+                      <option value="substabelecimento">Substabelecimento nos autos</option>
+                      <option value="prazo">Prazo p/ juntada de procuração / substabelecimento</option>
+                    </select>
                   </div>
+                </div>
+                <div id="ativoAdvDocIdWrap" class="field">
+                  <label for="ativoAdvProcId" id="ativoAdvDocIdLabel">ID da Procuração (opcional)</label>
+                  <input type="text" id="ativoAdvProcId" class="control" placeholder="Ex.: 31900112" />
+                </div>
+                <div id="ativoAdvPrazoWrap" class="field hidden">
+                  <label for="ativoAdvPrazoDias">Prazo para juntada de procuração / substabelecimento (dias)</label>
+                  <input type="number" id="ativoAdvPrazoDias" class="control" min="1" max="30" value="5" list="listaPrazosDias" />
+                  <datalist id="listaPrazosDias"><option value="5"></option><option value="10"></option><option value="15"></option></datalist>
                 </div>
               </div>
             </div>
@@ -612,6 +639,15 @@
               <div class="field">
                 <label for="passivoDoc">CPF ou CNPJ</label>
                 <input type="text" id="passivoDoc" class="control" placeholder="000.000.000-00 ou 00.000.000/0001-00" />
+              </div>
+
+              <div class="field">
+                <label>Gênero da parte (flexão gramatical)</label>
+                <div class="segmented" role="group" aria-label="Gênero da parte do polo passivo">
+                  <button type="button" class="seg-btn" data-passivo-gen="o">Masculino (o requerido / o executado)</button>
+                  <button type="button" class="seg-btn active" data-passivo-gen="a">Feminino (a requerida / a executada)</button>
+                </div>
+                <span class="field-hint">Automático: feminino para CNPJ/empresa; você pode alternar manualmente a qualquer momento.</span>
               </div>
 
               <div class="field">
@@ -672,12 +708,26 @@
                     </div>
                   </div>
 
+                  <div id="passivoAtoWrap" class="hidden sub-fields">
+                    <div class="field">
+                      <label>Contrato social / atos constitutivos</label>
+                      <div class="segmented" role="group">
+                        <button type="button" class="seg-btn active" data-passivo-ato="dispensa">Dispensa</button>
+                        <button type="button" class="seg-btn" data-passivo-ato="id">Informar ID nos autos</button>
+                      </div>
+                    </div>
+                    <div id="passivoAtoIdWrap" class="field hidden">
+                      <label for="passivoAtoId">ID do contrato social / atos constitutivos (opcional)</label>
+                      <input type="text" id="passivoAtoId" class="control" placeholder="Ex.: 32908910" />
+                    </div>
+                  </div>
+
                   <div id="passivoCartaWrap" class="hidden sub-fields">
                     <div class="field">
                       <label>Carta de Preposição</label>
                       <div class="segmented" role="group">
-                        <button type="button" class="seg-btn active" data-passivo-carta="juntada">Juntada (ID)</button>
-                        <button type="button" class="seg-btn" data-passivo-carta="prazo">Prazo p/ juntar</button>
+                        <button type="button" class="seg-btn active" data-passivo-carta="juntada">Carta nos autos (ID)</button>
+                        <button type="button" class="seg-btn" data-passivo-carta="prazo">Prazo p/ juntada</button>
                       </div>
                     </div>
                     <div id="passivoCartaIdWrap" class="field">
@@ -755,9 +805,21 @@
                     <input type="text" id="passivoAdvOab" class="control" placeholder="Ex.: OAB/AP 1234" />
                   </div>
                   <div class="field">
-                    <label for="passivoAdvProcId">ID da Procuração (opcional)</label>
-                    <input type="text" id="passivoAdvProcId" class="control" placeholder="Ex.: 31900112" />
+                    <label for="passivoAdvSituacao">Situação da representação processual</label>
+                    <select id="passivoAdvSituacao" class="control">
+                      <option value="procuracao">Procuração nos autos</option>
+                      <option value="substabelecimento">Substabelecimento nos autos</option>
+                      <option value="prazo">Prazo p/ juntada de procuração / substabelecimento</option>
+                    </select>
                   </div>
+                </div>
+                <div id="passivoAdvDocIdWrap" class="field">
+                  <label for="passivoAdvProcId" id="passivoAdvDocIdLabel">ID da Procuração (opcional)</label>
+                  <input type="text" id="passivoAdvProcId" class="control" placeholder="Ex.: 31900112" />
+                </div>
+                <div id="passivoAdvPrazoWrap" class="field hidden">
+                  <label for="passivoAdvPrazoDias">Prazo para juntada de procuração / substabelecimento (dias)</label>
+                  <input type="number" id="passivoAdvPrazoDias" class="control" min="1" max="30" value="5" list="listaPrazosDias" />
                 </div>
               </div>
 
@@ -1108,31 +1170,31 @@
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <!-- Dados e utilitários base -->
-  <script src="js/default_data.js?v=20261209-2"></script>
-  <script src="js/utils.js?v=20261209-2"></script>
+  <script src="js/default_data.js?v=20261211-1"></script>
+  <script src="js/utils.js?v=20261211-1"></script>
 
   <!-- Catálogo e Modelos Oficiais (separação estrita Conhecimento vs. Execução) -->
-  <script src="modelos/catalogo_modelos.js?v=20261209-2"></script>
+  <script src="modelos/catalogo_modelos.js?v=20261211-1"></script>
   <!-- Rito: Conhecimento -->
-  <script src="modelos/acordo_conhecimento.js?v=20261209-2"></script>
-  <script src="modelos/infrutifera_julgamento_antecipado.js?v=20261209-2"></script>
-  <script src="modelos/infrutifera_aij.js?v=20261209-2"></script>
-  <script src="modelos/infrutifera_vara_origem.js?v=20261209-2"></script>
-  <script src="modelos/redesignacao_citacao.js?v=20261209-2"></script>
-  <script src="modelos/pesquisa_sisbajud_infojud.js?v=20261209-2"></script>
-  <script src="modelos/indeferimento_pesquisa_eleusa.js?v=20261209-2"></script>
-  <script src="modelos/consulta_secretaria.js?v=20261209-2"></script>
-  <script src="modelos/revelia_art20.js?v=20261209-2"></script>
-  <script src="modelos/extincao_art51.js?v=20261209-2"></script>
-  <script src="modelos/suspensao_arquivamento.js?v=20261209-2"></script>
-  <script src="modelos/obito.js?v=20261209-2"></script>
-  <script src="modelos/empresa_baixada.js?v=20261209-2"></script>
+  <script src="modelos/acordo_conhecimento.js?v=20261211-1"></script>
+  <script src="modelos/infrutifera_julgamento_antecipado.js?v=20261211-1"></script>
+  <script src="modelos/infrutifera_aij.js?v=20261211-1"></script>
+  <script src="modelos/infrutifera_vara_origem.js?v=20261211-1"></script>
+  <script src="modelos/redesignacao_citacao.js?v=20261211-1"></script>
+  <script src="modelos/pesquisa_sisbajud_infojud.js?v=20261211-1"></script>
+  <script src="modelos/indeferimento_pesquisa_eleusa.js?v=20261211-1"></script>
+  <script src="modelos/consulta_secretaria.js?v=20261211-1"></script>
+  <script src="modelos/revelia_art20.js?v=20261211-1"></script>
+  <script src="modelos/extincao_art51.js?v=20261211-1"></script>
+  <script src="modelos/suspensao_arquivamento.js?v=20261211-1"></script>
+  <script src="modelos/obito.js?v=20261211-1"></script>
+  <script src="modelos/empresa_baixada.js?v=20261211-1"></script>
   <!-- Rito: Execução -->
-  <script src="modelos/acordo_execucao.js?v=20261209-2"></script>
-  <script src="modelos/execucao_desfechos.js?v=20261209-2"></script>
+  <script src="modelos/acordo_execucao.js?v=20261211-1"></script>
+  <script src="modelos/execucao_desfechos.js?v=20261211-1"></script>
 
   <!-- Motor principal e interface -->
-  <script src="js/manual_prompt.js?v=20261209-2"></script>
-  <script src="js/app.js?v=20261209-2"></script>
+  <script src="js/manual_prompt.js?v=20261211-1"></script>
+  <script src="js/app.js?v=20261211-1"></script>
 </body>
 </html>

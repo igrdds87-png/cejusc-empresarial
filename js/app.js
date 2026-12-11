@@ -33,6 +33,7 @@
       nome: '',
       doc: '',
       genero: 'a',
+      generoManual: false,
       presente: true,
       prepostoTipo: 'nao', // nao | oficial | avulso
       prepostoQualidade: 'preposto', // preposto | proprietario
@@ -40,6 +41,8 @@
       prepostoNome: '',
       prepostoCpf: '',
       prepostoGenero: 'F',
+      atoTipo: 'dispensa', // dispensa | id
+      atoId: '',
       cartaTipo: 'juntada', // juntada | prazo
       cartaId: '',
       cartaPrazoDias: 5,
@@ -47,7 +50,9 @@
       advNome: '',
       advGenero: 'F',
       advOab: '',
+      advSituacao: 'procuracao', // procuracao | substabelecimento | prazo
       advProcId: '',
+      advPrazoDias: 5,
       // Ausência
       ausenciaMotivo: isPassivo ? 'mandado_negativo' : 'injustificada',
       ausenciaIntimacaoId: '',
@@ -60,7 +65,10 @@
   function createDefaultVariaveis() {
     return {
       acordoValorTotal: '',
-      acordoParcelamento: 'parcelado',
+      acordoParcelamento: 'parcelado', // unica | parcelado | entrada_parcelas
+      acordoValorEntrada: '',
+      acordoEntradaNoAto: true,
+      acordoDataEntrada: '',
       acordoQtdParcelas: '2',
       acordoValorParcela: '',
       acordoDataPrimeira: '',
@@ -720,6 +728,12 @@
     $(`${prefix}Nome`).value = p.nome || '';
     $(`${prefix}Doc`).value = p.doc || '';
 
+    if (isPassivo) {
+      document.querySelectorAll('[data-passivo-gen]').forEach(b => {
+        b.classList.toggle('active', b.dataset.passivoGen === (p.genero === 'o' ? 'o' : 'a'));
+      });
+    }
+
     document.querySelectorAll(`[data-${prefix}-presenca]`).forEach(b => {
       b.classList.toggle('active', b.dataset[`${prefix}Presenca`] === (p.presente ? 'presente' : 'ausente'));
     });
@@ -738,7 +752,15 @@
     $(`${prefix}RepQualidadeWrap`).classList.toggle('hidden', p.prepostoTipo === 'nao');
     $(`${prefix}PrepostoOficialWrap`).classList.toggle('hidden', p.prepostoTipo !== 'oficial');
     $(`${prefix}PrepostoAvulsoWrap`).classList.toggle('hidden', p.prepostoTipo !== 'avulso');
+    $(`${prefix}AtoWrap`).classList.toggle('hidden', p.prepostoTipo === 'nao' || qualidade !== 'proprietario');
     $(`${prefix}CartaWrap`).classList.toggle('hidden', p.prepostoTipo === 'nao' || qualidade === 'proprietario');
+
+    const atoTipo = p.atoTipo === 'id' ? 'id' : 'dispensa';
+    document.querySelectorAll(`[data-${prefix}-ato]`).forEach(b => {
+      b.classList.toggle('active', b.dataset[`${prefix}Ato`] === atoTipo);
+    });
+    $(`${prefix}AtoIdWrap`).classList.toggle('hidden', atoTipo !== 'id');
+    $(`${prefix}AtoId`).value = p.atoId || '';
 
     $(`${prefix}PrepostoOficial`).value = p.prepostoOficialId || D.PREPOSTOS_OFICIAIS[0].id;
     const foundOf = D.PREPOSTOS_OFICIAIS.find(item => item.id === $(`${prefix}PrepostoOficial`).value);
@@ -807,7 +829,15 @@
     $(`${prefix}AdvFieldsWrap`).classList.toggle('hidden', !showAdvFields);
     $(`${prefix}AdvNome`).value = p.advNome || '';
     $(`${prefix}AdvOab`).value = p.advOab || '';
+    const advSit = p.advSituacao || 'procuracao';
+    $(`${prefix}AdvSituacao`).value = advSit;
+    $(`${prefix}AdvDocIdWrap`).classList.toggle('hidden', advSit === 'prazo');
+    $(`${prefix}AdvDocIdLabel`).textContent = advSit === 'substabelecimento'
+      ? 'ID do Substabelecimento (opcional)'
+      : 'ID da Procuração (opcional)';
     $(`${prefix}AdvProcId`).value = p.advProcId || '';
+    $(`${prefix}AdvPrazoWrap`).classList.toggle('hidden', advSit !== 'prazo');
+    $(`${prefix}AdvPrazoDias`).value = p.advPrazoDias || 5;
     document.querySelectorAll(`[data-${prefix}-advgen]`).forEach(b => {
       b.classList.toggle('active', b.dataset[`${prefix}Advgen`] === p.advGenero);
     });
@@ -934,47 +964,33 @@
     let html = '';
 
     if (state.modelo === 'acordo_conhecimento' || state.modelo === 'acordo_execucao') {
-      const isParcelado = v.acordoParcelamento !== 'unica';
+      const modoPag = v.acordoParcelamento || 'parcelado';
+      const isUnica = modoPag === 'unica';
+      const isEntrada = modoPag === 'entrada_parcelas';
+      const isParcelado = modoPag === 'parcelado' || isEntrada;
       html = `
         <div class="card-section">
+          <div class="field">
+            <label>Forma de Pagamento do Acordo</label>
+            <div class="segmented" role="group">
+              <button type="button" class="seg-btn ${isUnica ? 'active' : ''}" data-var-seg="acordoParcelamento" data-val="unica">À Vista</button>
+              <button type="button" class="seg-btn ${modoPag === 'parcelado' ? 'active' : ''}" data-var-seg="acordoParcelamento" data-val="parcelado">Parcelado</button>
+              <button type="button" class="seg-btn ${isEntrada ? 'active' : ''}" data-var-seg="acordoParcelamento" data-val="entrada_parcelas">Entrada + Parcelas</button>
+            </div>
+          </div>
+
           <div class="form-row form-row-2">
             <div class="field">
               <label for="varAcordoTotal">Valor Total do Acordo (R$)</label>
               <input type="text" id="varAcordoTotal" class="control" data-var="acordoValorTotal" value="${U.escapeHtml(v.acordoValorTotal)}" placeholder="Ex.: 2.500,00" />
             </div>
+            ${isEntrada ? `
             <div class="field">
-              <label>Parcelamento</label>
-              <div class="segmented" role="group">
-                <button type="button" class="seg-btn ${!isParcelado ? 'active' : ''}" data-var-seg="acordoParcelamento" data-val="unica">Parcela única</button>
-                <button type="button" class="seg-btn ${isParcelado ? 'active' : ''}" data-var-seg="acordoParcelamento" data-val="parcelado">Parcelado</button>
-              </div>
-            </div>
-          </div>
-
-          ${isParcelado ? `
-          <div class="form-row form-row-2">
-            <div class="field">
-              <label for="varAcordoQtd">Quantidade de Parcelas</label>
-              <input type="number" id="varAcordoQtd" class="control" min="2" max="120" data-var="acordoQtdParcelas" value="${U.escapeHtml(v.acordoQtdParcelas)}" />
-            </div>
-            <div class="field">
-              <label for="varAcordoValParc">Valor de cada Parcela (R$)</label>
-              <input type="text" id="varAcordoValParc" class="control" data-var="acordoValorParcela" value="${U.escapeHtml(v.acordoValorParcela)}" placeholder="Auto ou digite..." />
-            </div>
-          </div>` : ''}
-
-          <div class="form-row form-row-2">
-            <div class="field">
-              <label for="varAcordoData1">${isParcelado ? 'Vencimento da 1ª Parcela' : 'Data de Vencimento'}</label>
-              <input type="date" id="varAcordoData1" class="control" data-var="acordoDataPrimeira" value="${U.escapeHtml(v.acordoDataPrimeira)}" />
-            </div>
-            ${isParcelado ? `
-            <div class="field">
-              <label for="varAcordoDia">Dia das demais parcelas</label>
-              <input type="number" id="varAcordoDia" class="control" min="1" max="31" data-var="acordoDiaDemais" value="${U.escapeHtml(v.acordoDiaDemais)}" placeholder="Ex.: 10" />
+              <label for="varAcordoEntrada">Valor da Entrada (R$)</label>
+              <input type="text" id="varAcordoEntrada" class="control" data-var="acordoValorEntrada" value="${U.escapeHtml(v.acordoValorEntrada || '')}" placeholder="Ex.: 500,00" />
             </div>` : `
             <div class="field">
-              <label for="varAcordoForma">Forma de Pagamento</label>
+              <label for="varAcordoForma">Meio de Pagamento</label>
               <select id="varAcordoForma" class="control" data-var="acordoFormaPagamento">
                 <option value="pix" ${v.acordoFormaPagamento === 'pix' ? 'selected' : ''}>PIX</option>
                 <option value="boleto" ${v.acordoFormaPagamento === 'boleto' ? 'selected' : ''}>Boleto bancário</option>
@@ -984,9 +1000,48 @@
             </div>`}
           </div>
 
+          ${isEntrada ? `
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label class="cond-check-row" style="margin-top: 4px;">
+                <input type="checkbox" data-var-check="acordoEntradaNoAto" ${v.acordoEntradaNoAto ? 'checked' : ''} />
+                <span>Entrada paga no ato (na presente audiência)</span>
+              </label>
+            </div>
+            ${!v.acordoEntradaNoAto ? `
+            <div class="field">
+              <label for="varAcordoDataEntrada">Vencimento da Entrada</label>
+              <input type="date" id="varAcordoDataEntrada" class="control" data-var="acordoDataEntrada" value="${U.escapeHtml(v.acordoDataEntrada || '')}" />
+            </div>` : ''}
+          </div>` : ''}
+
           ${isParcelado ? `
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varAcordoQtd">${isEntrada ? 'Parcelas restantes (qtd.)' : 'Quantidade de Parcelas'}</label>
+              <input type="number" id="varAcordoQtd" class="control" min="${isEntrada ? '1' : '2'}" max="120" data-var="acordoQtdParcelas" value="${U.escapeHtml(v.acordoQtdParcelas)}" />
+            </div>
+            <div class="field">
+              <label for="varAcordoValParc">Valor de cada Parcela (R$)</label>
+              <input type="text" id="varAcordoValParc" class="control" data-var="acordoValorParcela" value="${U.escapeHtml(v.acordoValorParcela)}" placeholder="Auto ou digite..." />
+            </div>
+          </div>` : ''}
+
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varAcordoData1">${isEntrada ? 'Vencimento da 1ª Parcela Restante' : (isParcelado ? 'Vencimento da 1ª Parcela' : 'Data de Vencimento')}</label>
+              <input type="date" id="varAcordoData1" class="control" data-var="acordoDataPrimeira" value="${U.escapeHtml(v.acordoDataPrimeira)}" />
+            </div>
+            ${isParcelado ? `
+            <div class="field">
+              <label for="varAcordoDia">Dia das demais parcelas</label>
+              <input type="number" id="varAcordoDia" class="control" min="1" max="31" data-var="acordoDiaDemais" value="${U.escapeHtml(v.acordoDiaDemais)}" placeholder="Ex.: 10" />
+            </div>` : ''}
+          </div>
+
+          ${isEntrada ? `
           <div class="field">
-            <label for="varAcordoForma">Forma de Pagamento</label>
+            <label for="varAcordoForma">Meio de Pagamento</label>
             <select id="varAcordoForma" class="control" data-var="acordoFormaPagamento">
               <option value="pix" ${v.acordoFormaPagamento === 'pix' ? 'selected' : ''}>PIX</option>
               <option value="boleto" ${v.acordoFormaPagamento === 'boleto' ? 'selected' : ''}>Boleto bancário</option>
@@ -1266,11 +1321,18 @@
       el.addEventListener(evtName, () => {
         state.variaveis[key] = el.value;
 
-        if ((key === 'acordoValorTotal' || key === 'acordoQtdParcelas') && state.variaveis.acordoParcelamento === 'parcelado') {
+        if (
+          (key === 'acordoValorTotal' || key === 'acordoValorEntrada' || key === 'acordoQtdParcelas') &&
+          (state.variaveis.acordoParcelamento === 'parcelado' || state.variaveis.acordoParcelamento === 'entrada_parcelas')
+        ) {
           const total = U.parseBRL(state.variaveis.acordoValorTotal);
+          const entrada = state.variaveis.acordoParcelamento === 'entrada_parcelas'
+            ? (U.parseBRL(state.variaveis.acordoValorEntrada) || 0)
+            : 0;
           const qtd = parseInt(state.variaveis.acordoQtdParcelas, 10);
-          if (total !== null && qtd > 1) {
-            const parcVal = Math.round((total / qtd) * 100) / 100;
+          if (total !== null && qtd >= 1) {
+            const saldo = Math.max(0, total - entrada);
+            const parcVal = Math.round((saldo / qtd) * 100) / 100;
             const formatted = parcVal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             state.variaveis.acordoValorParcela = formatted;
             const parcEl = $('varAcordoValParc');
@@ -1298,6 +1360,9 @@
     wrap.querySelectorAll('[data-var-check]').forEach(cb => {
       cb.addEventListener('change', () => {
         state.variaveis[cb.dataset.varCheck] = cb.checked;
+        if (cb.dataset.varCheck === 'acordoEntradaNoAto') {
+          renderStep4UI();
+        }
         saveDraftToSession();
       });
     });
@@ -1684,7 +1749,14 @@
     $(`${prefix}Nome`).addEventListener('input', e => {
       const party = getParty();
       party.nome = e.target.value;
-      party.genero = inferPartyGenero(party.nome, party.doc);
+      if (!party.generoManual) {
+        party.genero = inferPartyGenero(party.nome, party.doc);
+        if (isPassivo) {
+          document.querySelectorAll('[data-passivo-gen]').forEach(b => {
+            b.classList.toggle('active', b.dataset.passivoGen === (party.genero === 'o' ? 'o' : 'a'));
+          });
+        }
+      }
       renderPartyTabs(prefix);
       saveDraftToSession();
     });
@@ -1694,9 +1766,32 @@
       e.target.value = masked;
       const party = getParty();
       party.doc = masked;
-      party.genero = inferPartyGenero(party.nome, party.doc);
+      const digitsLen = U.onlyDigits(masked).length;
+      if (digitsLen === 14) {
+        party.genero = 'a';
+        party.generoManual = false;
+      } else if (!party.generoManual) {
+        party.genero = inferPartyGenero(party.nome, party.doc);
+      }
+      if (isPassivo) {
+        document.querySelectorAll('[data-passivo-gen]').forEach(b => {
+          b.classList.toggle('active', b.dataset.passivoGen === (party.genero === 'o' ? 'o' : 'a'));
+        });
+      }
       saveDraftToSession();
     });
+
+    if (isPassivo) {
+      document.querySelectorAll('[data-passivo-gen]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const party = getParty();
+          party.genero = btn.dataset.passivoGen === 'o' ? 'o' : 'a';
+          party.generoManual = true;
+          renderPartyUI('passivo');
+          saveDraftToSession();
+        });
+      });
+    }
 
     document.querySelectorAll(`[data-${prefix}-presenca]`).forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1722,6 +1817,19 @@
         renderPartyUI(prefix);
         saveDraftToSession();
       });
+    });
+
+    document.querySelectorAll(`[data-${prefix}-ato]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        getParty().atoTipo = btn.dataset[`${prefix}Ato`];
+        renderPartyUI(prefix);
+        saveDraftToSession();
+      });
+    });
+
+    $(`${prefix}AtoId`).addEventListener('input', e => {
+      getParty().atoId = e.target.value;
+      saveDraftToSession();
     });
 
     $(`${prefix}PrepostoOficial`).addEventListener('change', e => {
@@ -1786,8 +1894,19 @@
       saveDraftToSession();
     });
 
+    $(`${prefix}AdvSituacao`).addEventListener('change', e => {
+      getParty().advSituacao = e.target.value;
+      renderPartyUI(prefix);
+      saveDraftToSession();
+    });
+
     $(`${prefix}AdvProcId`).addEventListener('input', e => {
       getParty().advProcId = e.target.value;
+      saveDraftToSession();
+    });
+
+    $(`${prefix}AdvPrazoDias`).addEventListener('input', e => {
+      getParty().advPrazoDias = e.target.value;
       saveDraftToSession();
     });
 

@@ -107,7 +107,9 @@
     const { U, roles } = ctx;
     const dias = parseInt(diasCustom, 10) || 5;
     const prazoStr = U.formatQuantidadeExtenso(dias, 'dia', 'dias', false);
-    const nomeDoc = tipoDoc === 'substabelecimento' ? 'substabelecimento' : 'Carta de Preposição';
+    let nomeDoc = 'Carta de Preposição';
+    if (tipoDoc === 'substabelecimento') nomeDoc = 'substabelecimento';
+    else if (tipoDoc === 'procuracao_substabelecimento') nomeDoc = 'procuração/substabelecimento';
 
     return (
       `Defiro o pedido. Concedo o prazo de ${prazoStr} ${roles.aoAtivo} para apresentar ${nomeDoc}, ` +
@@ -120,13 +122,22 @@
     const { U, v, roles } = ctx;
 
     const valorTotalNum = U.parseBRL(v.acordoValorTotal);
-    const qtdParcelas = v.acordoParcelamento === 'unica'
+    const modoPag = v.acordoParcelamento || 'parcelado';
+    const isEntradaParcelas = modoPag === 'entrada_parcelas';
+    const qtdParcelas = modoPag === 'unica'
       ? 1
       : (parseInt(v.acordoQtdParcelas, 10) || 1);
 
+    const valorEntradaNum = isEntradaParcelas ? U.parseBRL(v.acordoValorEntrada) : null;
+    const entradaNoAto = Boolean(v.acordoEntradaNoAto);
+    const dataEntradaInfo = isEntradaParcelas && !entradaNoAto ? U.parseDateStringToInfo(v.acordoDataEntrada) : null;
+
     let valorParcelaNum = U.parseBRL(v.acordoValorParcela);
     if (valorParcelaNum === null && valorTotalNum !== null && qtdParcelas > 0) {
-      valorParcelaNum = Math.round((valorTotalNum / qtdParcelas) * 100) / 100;
+      const saldo = isEntradaParcelas && valorEntradaNum !== null
+        ? Math.max(0, valorTotalNum - valorEntradaNum)
+        : valorTotalNum;
+      valorParcelaNum = Math.round((saldo / qtdParcelas) * 100) / 100;
     }
 
     const dataPrimInfo = U.parseDateStringToInfo(v.acordoDataPrimeira);
@@ -147,7 +158,25 @@
       fraseValor += ' o valor ajustado entre as partes';
     }
 
-    if (qtdParcelas === 1) {
+    if (isEntradaParcelas) {
+      const entradaValStr = valorEntradaNum !== null ? U.formatValorCompleto(valorEntradaNum) : 'valor acordado';
+      const entradaVencStr = entradaNoAto
+        ? ', paga no ato (na presente audiência)'
+        : (dataEntradaInfo ? `, com vencimento em ${dataEntradaInfo.extenso}` : '');
+      const qtdStr = U.formatNumeroComExtenso(qtdParcelas, true);
+      const parcLabel = qtdParcelas === 1 ? 'parcela restante' : 'parcelas mensais e sucessivas restantes';
+      const parcValStr = valorParcelaNum !== null ? ` de ${U.formatValorCompleto(valorParcelaNum)}${qtdParcelas > 1 ? ' cada' : ''}` : '';
+      fraseValor += `, mediante entrada no valor de ${entradaValStr}${entradaVencStr}, e o saldo remanescente em ${qtdStr} ${parcLabel}${parcValStr}.`;
+      if (dataPrimInfo) {
+        if (qtdParcelas === 1) {
+          fraseValor += ` A parcela restante vencerá em ${dataPrimInfo.extenso}, até a quitação integral do débito.`;
+        } else if (diaSubStr) {
+          fraseValor += ` A primeira parcela restante vencerá em ${dataPrimInfo.extenso}, e as demais no dia ${diaSubStr} dos meses subsequentes, até a quitação integral do débito.`;
+        } else {
+          fraseValor += ` A primeira parcela restante vencerá em ${dataPrimInfo.extenso}, e as demais nos meses subsequentes, até a quitação integral do débito.`;
+        }
+      }
+    } else if (qtdParcelas === 1) {
       if (valorParcelaNum !== null && valorTotalNum === null) {
         fraseValor += ` em parcela única no valor de ${U.formatValorCompleto(valorParcelaNum)}.`;
       } else {

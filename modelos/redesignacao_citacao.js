@@ -44,17 +44,16 @@
         return txt + cond;
       }
 
-      if (petId) {
-        return (
-          `que peticionou no ID ${petId}, requerendo a renovação do mandado de citação ` +
-          `para ${roles.passivoArtigo} no endereço atualizado indicado${end ? `: ${end}` : ''}${cond}`
-        );
+      if (petId && end) {
+        return `A parte requerente peticionou no ID ${petId}, requerendo a citação/intimação no endereço atualizado ${roles.doPassivo}: ${end}${cond}.`;
       }
-
-      return (
-        `requerendo a redesignação da audiência de conciliação e a renovação do mandado de citação ` +
-        `para ${roles.passivoArtigo} no endereço indicado${end ? `: ${end}` : ' nos autos'}${cond}`
-      );
+      if (end) {
+        return `A parte requerente informou novo endereço e requereu a citação/intimação no endereço atualizado ${roles.doPassivo}: ${end}${cond}.`;
+      }
+      if (petId) {
+        return `A parte requerente peticionou no ID ${petId}, requerendo a citação/intimação no endereço atualizado ${roles.doPassivo} indicado nos autos${cond}.`;
+      }
+      return `A parte requerente requereu a redesignação da audiência de conciliação e a citação/intimação no endereço atualizado ${roles.doPassivo} indicado nos autos${cond}.`;
     },
 
     gerar(ctx) {
