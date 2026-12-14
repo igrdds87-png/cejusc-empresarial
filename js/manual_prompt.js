@@ -308,12 +308,8 @@
         const oab = U.formatOab(party.advOab);
         if (oab) line += ` - ${oab}`;
       }
-      const petId = String(party.ausenciaPetId || '').trim();
-      const petPedido = String(party.ausenciaPetPedido || '').trim().replace(/\.$/, '');
+      const petId = String(party.ausenciaPetId || (state.variaveis && state.variaveis.desfechoPetId) || '').trim();
       line += petId ? `, que peticionou no ID ${petId}` : ', que peticionou nos autos';
-      if (petPedido) {
-        line += `, requerendo ${petPedido}`;
-      }
       return line + '.';
     }
 
@@ -370,12 +366,19 @@
     const motivo = party.ausenciaMotivo || 'mandado_negativo';
     const cit = role.g === 'o' ? 'citado/intimado' : 'citada/intimada';
     const certId = String(party.ausenciaCertId || '').trim();
+    const arId = String(party.ausenciaArId || '').trim();
     let line = `Ausente ${role.artigo}${nomeParte}${docStr}`;
 
     if (motivo === 'mandado_negativo') {
-      line += certId
-        ? `, não tendo sido ${cit} conforme certidão/AR de ID ${certId}`
-        : `, não tendo sido ${cit} conforme certidão negativa nos autos`;
+      if (certId && arId) {
+        line += `, não tendo sido ${cit} conforme certidão de ID ${certId} e AR de ID ${arId}`;
+      } else if (certId) {
+        line += `, não tendo sido ${cit} conforme certidão de ID ${certId}`;
+      } else if (arId) {
+        line += `, não tendo sido ${cit} conforme AR de ID ${arId}`;
+      } else {
+        line += `, não tendo sido ${cit} conforme certidão negativa nos autos`;
+      }
       return line + '.';
     }
 
@@ -400,9 +403,15 @@
     }
 
     if (motivo === 'revelia') {
-      line += certId
-        ? `, tendo sido devidamente ${cit} conforme certidão de ID ${certId}`
-        : `, tendo sido devidamente ${cit}`;
+      if (certId && arId) {
+        line += `, tendo sido devidamente ${cit} conforme certidão de ID ${certId} e AR de ID ${arId}`;
+      } else if (certId) {
+        line += `, tendo sido devidamente ${cit} conforme certidão de ID ${certId}`;
+      } else if (arId) {
+        line += `, tendo sido devidamente ${cit} conforme AR de ID ${arId}`;
+      } else {
+        line += `, tendo sido devidamente ${cit}`;
+      }
       return line + '.';
     }
 
@@ -423,10 +432,8 @@
         const oab = U.formatOab(party.advOab);
         if (oab) line += ` - ${oab}`;
       }
-      const petId = String(party.ausenciaPetId || '').trim();
-      const petPedido = String(party.ausenciaPetPedido || '').trim().replace(/\.$/, '');
+      const petId = String(party.ausenciaPetId || (state.variaveis && state.variaveis.desfechoPetId) || '').trim();
       line += petId ? `, que peticionou no ID ${petId}` : ', que peticionou nos autos';
-      if (petPedido) line += `, requerendo ${petPedido}`;
       return line + '.';
     }
 

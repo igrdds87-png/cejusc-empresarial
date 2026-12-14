@@ -57,8 +57,8 @@
       ausenciaMotivo: isPassivo ? 'mandado_negativo' : 'injustificada',
       ausenciaIntimacaoId: '',
       ausenciaCertId: '',
-      ausenciaPetId: '',
-      ausenciaPetPedido: ''
+      ausenciaArId: '',
+      ausenciaPetId: ''
     };
   }
 
@@ -792,10 +792,7 @@
     let showAdvFields = false;
     if (!isPassivo) {
       $('ativoAusenciaInjustWrap').classList.toggle('hidden', p.ausenciaMotivo !== 'injustificada');
-      $('ativoAusenciaPetWrap').classList.toggle('hidden', p.ausenciaMotivo !== 'peticionou');
       $('ativoAusenciaIntimacaoId').value = p.ausenciaIntimacaoId || '';
-      $('ativoAusenciaPetId').value = p.ausenciaPetId || '';
-      $('ativoAusenciaPetPedido').value = p.ausenciaPetPedido || '';
 
       showAdvFields = (p.presente && p.temAdv)
         || (!p.presente && (p.ausenciaMotivo === 'so_advogado' || (p.ausenciaMotivo === 'peticionou' && (p.temAdv || p.advNome))));
@@ -805,22 +802,24 @@
     } else {
       const m = p.ausenciaMotivo;
       const showCert = ['mandado_negativo', 'sem_retorno', 'carta_precatoria', 'revelia', 'obito', 'empresa_baixada'].includes(m);
-      const showPet = m === 'peticionou';
+      const showAr = ['mandado_negativo', 'revelia'].includes(m);
       $('passivoAusenciaCertWrap').classList.toggle('hidden', !showCert);
-      $('passivoAusenciaPetWrap').classList.toggle('hidden', !showPet);
+      $('passivoAusenciaArWrap').classList.toggle('hidden', !showAr);
 
       const certLabels = {
-        mandado_negativo: 'ID da Certidão / AR negativo (opcional)',
+        mandado_negativo: 'ID da Certidão negativa (opcional)',
         sem_retorno: 'ID do Mandado expedido (opcional)',
         carta_precatoria: 'ID da Carta Precatória (opcional)',
         revelia: 'ID da Certidão de citação positiva (opcional)',
         obito: 'ID da Certidão / Documento de óbito (opcional)',
         empresa_baixada: 'ID da Certidão / Comprovante de baixa (opcional)'
       };
-      $('passivoAusenciaCertLabel').textContent = certLabels[m] || 'ID do Documento';
+      $('passivoAusenciaCertLabel').textContent = certLabels[m] || 'ID da Certidão (opcional)';
+      $('passivoAusenciaArLabel').textContent = m === 'revelia'
+        ? 'ID do AR positivo (opcional)'
+        : 'ID do AR negativo (opcional)';
       $('passivoAusenciaCertId').value = p.ausenciaCertId || '';
-      $('passivoAusenciaPetId').value = p.ausenciaPetId || '';
-      $('passivoAusenciaPetPedido').value = p.ausenciaPetPedido || '';
+      $('passivoAusenciaArId').value = p.ausenciaArId || '';
 
       showAdvFields = (p.presente && p.temAdv)
         || (!p.presente && m === 'peticionou' && (p.temAdv || p.advNome));
@@ -1310,6 +1309,10 @@
 
     wrap.innerHTML = html;
     bindDynamicVariableEvents();
+    const desfechoPetEl = $('desfechoPeticaoId');
+    if (desfechoPetEl) {
+      desfechoPetEl.value = state.variaveis.desfechoPetId || '';
+    }
   }
 
   function bindDynamicVariableEvents() {
@@ -1965,31 +1968,26 @@
         getParty().ausenciaIntimacaoId = e.target.value;
         saveDraftToSession();
       });
-      $('ativoAusenciaPetId').addEventListener('input', e => {
-        getParty().ausenciaPetId = e.target.value;
-        saveDraftToSession();
-      });
-      $('ativoAusenciaPetPedido').addEventListener('input', e => {
-        getParty().ausenciaPetPedido = e.target.value;
-        saveDraftToSession();
-      });
     } else {
       $('passivoAusenciaCertId').addEventListener('input', e => {
         getParty().ausenciaCertId = e.target.value;
         saveDraftToSession();
       });
-      $('passivoAusenciaPetId').addEventListener('input', e => {
-        getParty().ausenciaPetId = e.target.value;
-        saveDraftToSession();
-      });
-      $('passivoAusenciaPetPedido').addEventListener('input', e => {
-        getParty().ausenciaPetPedido = e.target.value;
+      $('passivoAusenciaArId').addEventListener('input', e => {
+        getParty().ausenciaArId = e.target.value;
         saveDraftToSession();
       });
     }
   }
 
   function bindEvents() {
+    const desfechoPetEl = $('desfechoPeticaoId');
+    if (desfechoPetEl) {
+      desfechoPetEl.addEventListener('input', e => {
+        state.variaveis.desfechoPetId = e.target.value;
+        saveDraftToSession();
+      });
+    }
     ['btnThemeLanding', 'btnThemeLobby', 'btnThemeApp', 'btnThemeFicha'].forEach(id => {
       $(id).addEventListener('click', toggleTheme);
     });
