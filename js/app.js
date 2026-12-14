@@ -1564,6 +1564,35 @@
     return 'NEGATIVA';
   }
 
+  function normalizeEmpresaKey(nome) {
+    return String(nome || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+  }
+
+  function lookupEnderecoEmpresa(razaoSocial) {
+    const mapa = D.ENDERECOS_EMPRESAS_CEJUSC || {};
+    const candidatos = String(razaoSocial || '')
+      .split('/')
+      .map(s => normalizeEmpresaKey(s))
+      .filter(Boolean);
+    if (!candidatos.length) return '';
+
+    const entries = Object.keys(mapa).map(k => ({
+      key: normalizeEmpresaKey(k),
+      endereco: mapa[k]
+    }));
+
+    for (let i = 0; i < candidatos.length; i++) {
+      const alvo = candidatos[i];
+      const match = entries.find(e => e.key === alvo);
+      if (match) return match.endereco;
+    }
+    return '';
+  }
+
   function syncFichaFromCurrentCase() {
     const prev = Object.assign(createDefaultFicha(), state.ficha || {});
     const ativosNomes = (state.ativos || [])
@@ -1584,13 +1613,18 @@
       .join(' / ');
 
     const termoPlain = getOutputPlainText() || U.stripMarkdownBold(state.termoMarkdown || '');
+    const enderecoAuto = lookupEnderecoEmpresa(ativosNomes);
+    const mesmaEmpresa = prev.razaoSocial === ativosNomes;
+    const enderecoFinal = (mesmaEmpresa && prev.endereco && prev.endereco !== 'X')
+      ? prev.endereco
+      : (enderecoAuto || 'X');
 
     state.ficha = {
       data: U.getTodayInfo().numerica,
       responsavel: getConciliadorPrimeiroNome(state.conciliadorId),
       razaoSocial: ativosNomes,
       cpfCnpjAtivo: ativosDocs,
-      endereco: prev.endereco || 'X',
+      endereco: enderecoFinal,
       email: prev.email || 'X',
       telefone: prev.telefone || 'X',
       nomeRequerida: passivosNomes,

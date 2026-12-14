@@ -150,6 +150,20 @@
     { id: 'empresa_baixada', label: 'Empresa baixada' }
   ];
 
+  // Cadastro fixo de endereços de empresas recorrentes (preenchimento automático da Coluna E na Ficha)
+  const ENDERECOS_EMPRESAS_CEJUSC = {
+    'C. A. CARVALHO NETO LTDA': 'Rua: Marabá (LOT.PARQUE DOS BURITIS), nº 918, Infraero, CEP n° 68.908-808',
+    'CM PONTES DA CUNHA': 'Rua São Paulo, nº 301, Bairro Pacoval, CEP: 68.908-370, Macapá/AP.',
+    'F. DOS SANTOS SILVA': 'Avenida Coqueiro, n°. 710, Brasil Novo, CEP: 68.909-315, Macapá/AP',
+    'DR DISTRIBUIDORA LTDA EPP': 'Avenida Henrique Galúcio, N° 2170, Centro, CEP: 68.900-115 - Macapá/AP',
+    'C. A. TERTULIANO': 'Avenida Pedro Lazarino, nº 423-A, Bairro Beirol, CEP 68.902-080, Macapá/AP.',
+    'A. E. OLIVEIRA DA SILVA': 'Avenida Senador Nilo Coelho, nº 200, Bairro: Remédios, CEP: 68.927-066, Santana/AP.',
+    'A CORREIA LIMA': 'Rua: Presidente Tancredo Neves, n° 297, Paraíso, CEP: 68.928-081, Santana/AP',
+    'A APARECIDO PINTO': 'Rua Manoel Eudóxio Pereira, Nº 3542, Beirol, Zona Sul, CEP: 68.902-000',
+    'C NEVES DOS SANTOS STUDIO FOTOGRAFICO LTDA': 'Avenida Rômulo Maiorana, nº 520, Bairro Marco, na cidade de Belém - PA, CEP: 66.093-005',
+    'IMMES - INSTITUTO MACAPAENSE DE ENSINO SUPERIOR S.S LTDA': 'Rua Jovino Dinoá, nº 2.085, Bairro Central, CEP: 68.900-075, Macapá'
+  };
+
   global.CejuscData = {
     PREPOSTOS: PREPOSTOS_OFICIAIS,
     PREPOSTOS_OFICIAIS,
@@ -161,6 +175,7 @@
     HORARIOS_PAUTA,
     MODELOS_DESFECHO,
     AUSENCIA_ATIVO_OPCOES,
-    AUSENCIA_PASSIVO_OPCOES
+    AUSENCIA_PASSIVO_OPCOES,
+    ENDERECOS_EMPRESAS_CEJUSC
   };
 })(window);
