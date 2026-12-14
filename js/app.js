@@ -1575,23 +1575,41 @@
       .replace(/[^A-Z0-9]/g, '');
   }
 
+  function normalizeEmpresaCore(nome) {
+    return String(nome || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/\b(LTDA|EPP|MEI|ME|EIRELI|S\.?S\.?|S\.?A\.?)\b/g, ' ')
+      .replace(/[^A-Z0-9]/g, '');
+  }
+
   function lookupEnderecoEmpresa(razaoSocial) {
     const mapa = D.ENDERECOS_EMPRESAS_CEJUSC || {};
-    const candidatos = String(razaoSocial || '')
+    const partes = String(razaoSocial || '')
       .split('/')
-      .map(s => normalizeEmpresaKey(s))
+      .map(s => s.trim())
       .filter(Boolean);
-    if (!candidatos.length) return '';
+    if (!partes.length) return '';
 
     const entries = Object.keys(mapa).map(k => ({
       key: normalizeEmpresaKey(k),
+      core: normalizeEmpresaCore(k),
       endereco: mapa[k]
     }));
 
-    for (let i = 0; i < candidatos.length; i++) {
-      const alvo = candidatos[i];
-      const match = entries.find(e => e.key === alvo);
-      if (match) return match.endereco;
+    for (let i = 0; i < partes.length; i++) {
+      const alvoKey = normalizeEmpresaKey(partes[i]);
+      const alvoCore = normalizeEmpresaCore(partes[i]);
+      if (!alvoKey) continue;
+
+      const exact = entries.find(e => e.key === alvoKey || (alvoCore && e.core === alvoCore));
+      if (exact) return exact.endereco;
+
+      if (alvoCore.length >= 5) {
+        const partial = entries.find(e => e.core.includes(alvoCore) || alvoCore.includes(e.core));
+        if (partial) return partial.endereco;
+      }
     }
     return '';
   }
