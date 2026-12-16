@@ -276,14 +276,24 @@
     }
 
     let modelText = '';
+    const algumAtivoPeticionou = ativos.some(a => !a.presente && a.ausenciaMotivo === 'peticionou');
+    const modelosSemprePedido = [
+      'redesignacao_novo_endereco',
+      'execucao_redesignacao',
+      'indeferimento_pesquisa_eleusa',
+      'pesquisa_sisbajud_infojud',
+      'execucao_pesquisa_endereco'
+    ];
     if (modeloObj && typeof modeloObj.manifestacaoAtivo === 'function') {
-      if (ativoPresente || state.modelo === 'redesignacao_novo_endereco' || state.modelo === 'execucao_redesignacao') {
+      if (ativoPresente || algumAtivoPeticionou || modelosSemprePedido.includes(state.modelo)) {
         const firstPassivoCert = (passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
         modelText = String(modeloObj.manifestacaoAtivo({
           state,
           v: state.variaveis || {},
           U,
           roles,
+          ativos,
+          passivos,
           party: ativoPresente || ativos[0],
           firstPassivoCert
         }) || '').trim();
@@ -350,17 +360,6 @@
     let line = `Ausente ${role.artigo}${nomeParte}${docStr}`;
 
     if (motivo === 'peticionou') {
-      const advNomeClean = String(party.advNome || '').trim();
-      if (party.temAdv && advNomeClean) {
-        const advGen = party.advGenero === 'M' ? 'M' : 'F';
-        const rep = role.g === 'o' ? 'representado' : 'representada';
-        const porAdv = advGen === 'M' ? 'por seu advogado' : 'por sua advogada';
-        line += `, ${rep} ${porAdv} ${U.formatLawyerName(advNomeClean, advGen)}`;
-        const oab = U.formatOab(party.advOab);
-        if (oab) line += ` - ${oab}`;
-      }
-      const petId = String(party.ausenciaPetId || (state.variaveis && state.variaveis.desfechoPetId) || '').trim();
-      line += petId ? `, que peticionou no ID ${petId}` : ', que peticionou nos autos';
       return line + '.';
     }
 
@@ -475,17 +474,6 @@
     }
 
     if (motivo === 'peticionou') {
-      const advNomeClean = String(party.advNome || '').trim();
-      if (party.temAdv && advNomeClean) {
-        const advGen = party.advGenero === 'M' ? 'M' : 'F';
-        const rep = role.g === 'o' ? 'representado' : 'representada';
-        const porAdv = advGen === 'M' ? 'por seu advogado' : 'por sua advogada';
-        line += `, ${rep} ${porAdv} ${U.formatLawyerName(advNomeClean, advGen)}`;
-        const oab = U.formatOab(party.advOab);
-        if (oab) line += ` - ${oab}`;
-      }
-      const petId = String(party.ausenciaPetId || (state.variaveis && state.variaveis.desfechoPetId) || '').trim();
-      line += petId ? `, que peticionou no ID ${petId}` : ', que peticionou nos autos';
       return line + '.';
     }
 

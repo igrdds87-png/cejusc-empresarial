@@ -1100,11 +1100,32 @@
             <label for="varRedesigEnd">${isFora ? 'Endereço para diligência (opcional)' : 'Endereço atualizado (opcional)'}</label>
             <input type="text" id="varRedesigEnd" class="control" data-var="redesigEndereco" value="${U.escapeHtml(v.redesigEndereco)}" placeholder="Ex.: Rua Três, nº 47, Conjunto Mônaco, Pedrinhas, Macapá/AP" />
           </div>
-          ${isWhats ? `
+          ${isWhats ? (state.passivos.length >= 2 ? `
           <div class="field">
-            <label for="varRedesigZap">Número de WhatsApp da parte requerida</label>
-            <input type="text" id="varRedesigZap" class="control" data-var="redesigWhatsapp" value="${U.escapeHtml(v.redesigWhatsapp)}" placeholder="Ex.: (96) 99129-0457" />
-          </div>` : ''}
+            <label>WhatsApp por Requerido (preencha apenas os que precisam de citação via WhatsApp)</label>
+            <div class="conditional-stack">
+              ${state.passivos.map((p, idx) => {
+                const nomeP = String(p.nome || '').trim().toUpperCase() || `Requerido ${idx + 1}`;
+                const valW = (v.redesigWhatsapps && v.redesigWhatsapps[idx]) ? v.redesigWhatsapps[idx] : '';
+                return `
+                  <div class="field">
+                    <label for="varRedesigZap_${idx}">WhatsApp — ${U.escapeHtml(nomeP)}</label>
+                    <input type="text" id="varRedesigZap_${idx}" class="control" data-var-whats-idx="${idx}" data-phone-mask="1" value="${U.escapeHtml(valW)}" placeholder="(00) 00000-0000" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>` : `
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label for="varRedesigZap">Telefone / WhatsApp da parte requerida</label>
+              <input type="text" id="varRedesigZap" class="control" data-var="redesigWhatsapp" data-phone-mask="1" value="${U.escapeHtml(v.redesigWhatsapp)}" placeholder="(00) 00000-0000" />
+            </div>
+            <div class="field">
+              <label for="varRedesigZap2">2º Telefone / WhatsApp (opcional)</label>
+              <input type="text" id="varRedesigZap2" class="control" data-var="redesigWhatsapp2" data-phone-mask="1" value="${U.escapeHtml(v.redesigWhatsapp2 || '')}" placeholder="(00) 00000-0000" />
+            </div>
+          </div>`) : ''}
           ${!isFora ? `
           <div class="field">
             <label for="varRedesigPetId">ID da Petição / Documento com endereço (opcional)</label>
@@ -1315,6 +1336,15 @@
     }
   }
 
+  function formatPhoneBR(raw) {
+    const d = String(raw || '').replace(/\D/g, '').slice(0, 11);
+    if (!d) return '';
+    if (d.length <= 2) return `(${d}`;
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  }
+
   function bindDynamicVariableEvents() {
     const wrap = $('modeloVariaveisWrap');
 
@@ -1322,6 +1352,9 @@
       const key = el.dataset.var;
       const evtName = el.tagName === 'SELECT' || el.type === 'date' || el.type === 'time' ? 'change' : 'input';
       el.addEventListener(evtName, () => {
+        if (el.dataset.phoneMask === '1') {
+          el.value = formatPhoneBR(el.value);
+        }
         state.variaveis[key] = el.value;
 
         if (
@@ -1356,6 +1389,17 @@
           renderStep4UI();
         }
 
+        saveDraftToSession();
+      });
+    });
+
+    wrap.querySelectorAll('[data-var-whats-idx]').forEach(el => {
+      el.addEventListener('input', () => {
+        el.value = formatPhoneBR(el.value);
+        if (!state.variaveis.redesigWhatsapps || typeof state.variaveis.redesigWhatsapps !== 'object') {
+          state.variaveis.redesigWhatsapps = {};
+        }
+        state.variaveis.redesigWhatsapps[el.dataset.varWhatsIdx] = el.value;
         saveDraftToSession();
       });
     });

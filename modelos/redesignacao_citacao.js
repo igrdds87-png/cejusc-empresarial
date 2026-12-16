@@ -25,8 +25,7 @@
       }
 
       const end = String(v.redesigEndereco || '').trim();
-      const petId = String(v.redesigPetId || '').trim();
-      const zap = String(v.redesigWhatsapp || '').trim();
+      const petId = String(v.redesigPetId || v.desfechoPetId || '').trim();
 
       if (tipo === 'fora_horario') {
         const endRef = end ? ` (${end})` : '';
@@ -37,11 +36,35 @@
       }
 
       if (tipo === 'whatsapp') {
-        let txt = `requerendo a renovação do mandado de citação para ${roles.passivoArtigo}`;
-        if (end) txt += ` no endereço atualizado: ${end}`;
-        if (zap) txt += `, e informando o contato para tentativa de citação eletrônica via WhatsApp: ${zap}`;
-        else txt += ', requerendo ainda autorização para citação eletrônica via WhatsApp';
-        return txt + cond;
+        const passivosList = Array.isArray(ctx.passivos) ? ctx.passivos : [];
+        const whatsMap = (v.redesigWhatsapps && typeof v.redesigWhatsapps === 'object') ? v.redesigWhatsapps : {};
+        const itens = [];
+        if (passivosList.length >= 2) {
+          passivosList.forEach((p, idx) => {
+            const tel = String(whatsMap[idx] || '').trim();
+            if (tel) {
+              const nome = String(p.nome || '').trim().toUpperCase() || `REQUERIDO ${idx + 1}`;
+              itens.push(`de ${nome} pelo telefone ${tel}`);
+            }
+          });
+          if (itens.length > 0) {
+            const listaStr = itens.length > 1
+              ? `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`
+              : itens[0];
+            return `A parte requerente informou novos contatos telefônicos e requereu a citação/intimação via WhatsApp ${listaStr}${cond}.`;
+          }
+        } else {
+          const tel1 = String(v.redesigWhatsapp || '').trim();
+          const tel2 = String(v.redesigWhatsapp2 || '').trim();
+          const nome1 = String((passivosList[0] && passivosList[0].nome) || '').trim().toUpperCase();
+          const tels = [tel1, tel2].filter(Boolean);
+          if (tels.length > 0) {
+            const alvoStr = nome1 ? `de ${nome1}` : roles.doPassivo;
+            const telStr = tels.length > 1 ? `pelos telefones ${tels[0]} e ${tels[1]}` : `pelo telefone ${tels[0]}`;
+            return `A parte requerente informou novo contato telefônico e requereu a citação/intimação via WhatsApp ${alvoStr} ${telStr}${cond}.`;
+          }
+        }
+        return `A parte requerente requereu a citação/intimação via WhatsApp ${roles.doPassivo}${end ? ` e no endereço atualizado: ${end}` : ''}${cond}.`;
       }
 
       if (petId && end) {
@@ -104,7 +127,7 @@
       }
 
       const end = String(v.redesigEndereco || '').trim();
-      const refId = String(v.redesigPetId || firstPassivoCert || '').trim();
+      const refId = String(v.redesigPetId || v.desfechoPetId || firstPassivoCert || '').trim();
       const intimeLinha = temAdvAtivo
         ? `INTIME-SE ${roles.ativoArtigo} por meio ${advRefAtivo}.`
         : `INTIME-SE ${roles.ativoArtigo}.`;
@@ -124,21 +147,52 @@
         return blocks;
       }
 
+      if (tipo === 'whatsapp') {
+        const passivosList = Array.isArray(ctx.passivos) ? ctx.passivos : [];
+        const whatsMap = (v.redesigWhatsapps && typeof v.redesigWhatsapps === 'object') ? v.redesigWhatsapps : {};
+        const partesDesp = [];
+        if (passivosList.length >= 2) {
+          passivosList.forEach((p, idx) => {
+            const tel = String(whatsMap[idx] || '').trim();
+            if (tel) {
+              const nome = String(p.nome || '').trim().toUpperCase() || `REQUERIDO ${idx + 1}`;
+              partesDesp.push(`de ${nome}, no telefone ${tel}`);
+            }
+          });
+          if (partesDesp.length > 0) {
+            const listaDesp = partesDesp.length > 1
+              ? `${partesDesp.slice(0, -1).join(', ')}, e ${partesDesp[partesDesp.length - 1]}`
+              : partesDesp[0];
+            blocks.push(
+              `EXPEÇA-SE mandado de citação/intimação via WhatsApp em desfavor ${listaDesp}, constando data e link para acesso à audiência.`
+            );
+            return blocks;
+          }
+        } else {
+          const tel1 = String(v.redesigWhatsapp || '').trim();
+          const tel2 = String(v.redesigWhatsapp2 || '').trim();
+          const nome1 = String((passivosList[0] && passivosList[0].nome) || '').trim().toUpperCase();
+          const tels = [tel1, tel2].filter(Boolean);
+          if (tels.length > 0) {
+            const alvoDesp = nome1 ? `de ${nome1}` : roles.doPassivo;
+            const telDesp = tels.length > 1 ? `nos telefones ${tels[0]} e ${tels[1]}` : `no telefone ${tels[0]}`;
+            blocks.push(
+              `EXPEÇA-SE mandado de citação/intimação via WhatsApp em desfavor ${alvoDesp}, ${telDesp}, constando data e link para acesso à audiência.`
+            );
+            return blocks;
+          }
+        }
+        blocks.push(
+          `EXPEÇA-SE mandado de citação/intimação via WhatsApp em desfavor ${roles.doPassivo}, constando data e link para acesso à audiência.`
+        );
+        return blocks;
+      }
+
       let expedLine = `EXPEÇA-SE mandado de citação/intimação para ${roles.passivoArtigo} no endereço`;
       if (refId) expedLine += `, conforme ID ${refId}`;
       if (end) expedLine += `, qual seja: ${end}.`;
       else expedLine += ' indicado nos autos.';
       blocks.push(expedLine);
-
-      if (tipo === 'whatsapp') {
-        const zap = String(v.redesigWhatsapp || '').trim();
-        const zapRef = zap ? `, pelo número ${zap},` : '';
-        blocks.push(
-          `Fica autorizado o Oficial de Justiça a proceder a citação/intimação ${roles.doPassivo} via WhatsApp${zapRef} ` +
-          `mediante confirmação de sua identidade e ciência do mandado, devendo certificar o cumprimento ` +
-          `e juntar os respectivos comprovantes aos autos.`
-        );
-      }
 
       return blocks;
     }

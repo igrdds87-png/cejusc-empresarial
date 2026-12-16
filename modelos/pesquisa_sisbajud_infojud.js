@@ -16,8 +16,13 @@
 
     manifestacaoAtivo(ctx) {
       const { v, roles } = ctx;
-      const sistemas = String(v.pesquisaSistemas || 'SISBAJUD e INFOJUD').trim();
-      return `requerendo a pesquisa de endereço ${roles.doPassivo} através dos sistemas ${sistemas}`;
+      const petId = String(v.desfechoPetId || v.pesquisaPetId || '').trim();
+      const sis = String(v.pesquisaSistemas || 'SISBAJUD e INFOJUD').trim();
+      const sisClause = sis ? `nos sistemas conveniados (${sis})` : 'nos sistemas conveniados';
+      if (petId) {
+        return `A parte requerente peticionou no ID ${petId}, requerendo a pesquisa de endereço ${roles.doPassivo} ${sisClause}.`;
+      }
+      return `A parte requerente requereu a pesquisa de endereço ${roles.doPassivo} ${sisClause}.`;
     },
 
     gerar(ctx) {

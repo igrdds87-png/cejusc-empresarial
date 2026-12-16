@@ -16,8 +16,14 @@
 
     manifestacaoAtivo(ctx) {
       const { v, roles } = ctx;
+      const petId = String(v.desfechoPetId || v.pesquisaPetId || '').trim();
       const sis = String(v.pesquisaSistemas || '').trim();
-      return `requerendo pesquisa de endereço ${roles.doPassivo}${sis ? ` via ${sis}` : ' nos sistemas conveniados'}`;
+      const sisClause = sis ? `nos sistemas conveniados (${sis})` : 'nos sistemas conveniados';
+      const sujeito = roles.isExec ? 'A parte exequente' : 'A parte requerente';
+      if (petId) {
+        return `${sujeito} peticionou no ID ${petId}, requerendo a pesquisa de endereço ${roles.doPassivo} ${sisClause}.`;
+      }
+      return `${sujeito} requereu a pesquisa de endereço ${roles.doPassivo} ${sisClause}.`;
     },
 
     gerar(ctx) {
