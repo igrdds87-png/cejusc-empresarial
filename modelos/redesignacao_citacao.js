@@ -69,11 +69,36 @@
       if (tipo === 'prazo_endereco') {
         const dias = parseInt(v.redesigPrazoDias, 10) || 5;
         const prazoStr = U.formatQuantidadeExtenso(dias, 'dia', 'dias', false);
+        const passivosList = Array.isArray(ctx.passivos) ? ctx.passivos : [];
+        const naoCitados = passivosList.filter(p => !p.presente);
+        const alvos = naoCitados.length > 0 ? naoCitados : passivosList;
+        const nomes = alvos.map(p => String(p.nome || '').trim().toUpperCase()).filter(Boolean);
+        const nomesStr = nomes.length > 1
+          ? `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`
+          : (nomes[0] || '');
 
+        const prefixo = ctx.hasPrazoDocAtivo
+          ? `Concedo, ainda, o prazo de ${prazoStr}`
+          : `Defiro o pedido. Concedo o prazo de ${prazoStr}`;
+
+        let alvoRef = roles.doPassivo;
+        let pronome = 'ele';
+        if (alvos.length > 1) {
+          const allFem = alvos.every(p => p.genero === 'a');
+          alvoRef = allFem ? 'das Requeridas' : 'dos Requeridos';
+          pronome = allFem ? 'elas' : 'eles';
+        } else if (alvos.length === 1) {
+          const isFem = alvos[0].genero === 'a';
+          alvoRef = isFem ? 'da Requerida' : 'do Requerido';
+          pronome = isFem ? 'ela' : 'ele';
+        }
+
+        const nomeParte = nomesStr ? ` ${nomesStr}` : '';
         blocks.push(
-          `Considerando a certidão negativa de citação/intimação, ${intimeAtivo}${porMeioAdv} para que, ` +
-          `no prazo de ${prazoStr}, ${verboIndique} novo endereço para citação ${roles.doPassivo}, ` +
-          `sob pena de extinção do feito sem resolução do mérito.`
+          `${prefixo} ${roles.aoAtivo} para indicar novo endereço ${alvoRef}${nomeParte}, ` +
+          `sob pena de extinção do feito em relação a ${pronome}, nos termos do art. 20, § 4º, ` +
+          `da Resolução 001/96 do Conselho Superior dos Juizados Especiais do TJAP. ` +
+          `Saem os presentes intimados. Após, conclusos.`
         );
         return blocks;
       }

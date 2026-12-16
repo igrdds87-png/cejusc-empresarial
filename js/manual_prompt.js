@@ -139,15 +139,13 @@
   }
 
   /* ---------- Qualificação das Partes (Representante ANTES de Advogado) ---------- */
-  function buildPrepostoSegment(party, generoParte) {
+  function getRepresentativeInfo(party) {
     const D = getData();
     const U = getUtils();
-    const rep = generoParte === 'o' ? 'representado' : 'representada';
     const qualidade = party.prepostoQualidade === 'proprietario' ? 'proprietario' : 'preposto';
-
     let prepNome = '';
     let prepCpf = '';
-    let prepGenero = 'F';
+    let prepGenero = '';
 
     if (party.prepostoTipo === 'oficial') {
       const found = D.PREPOSTOS_OFICIAIS.find(p => p.id === party.prepostoOficialId);
@@ -162,6 +160,12 @@
       prepGenero = party.prepostoGenero === 'M' ? 'M' : (prepNome ? U.inferGenderFromFirstName(prepNome) : 'F');
     }
 
+    return { qualidade, prepNome, prepCpf, prepGenero };
+  }
+
+  function buildPrepostoSegment(party, generoParte) {
+    const rep = generoParte === 'o' ? 'representado' : 'representada';
+    const { qualidade, prepNome, prepCpf, prepGenero } = getRepresentativeInfo(party);
     if (!prepNome) return '';
 
     let titulo = '';
@@ -174,14 +178,11 @@
     }
 
     let seg = `, ${rep} por ${titulo} ${prepNome}`;
-    if (prepCpf) seg += `, CPF nº ${prepCpf}`;
+    if (prepCpf) seg += `, CPF: ${prepCpf}`;
 
     if (qualidade === 'preposto') {
       if (party.cartaTipo === 'juntada' && String(party.cartaId || '').trim()) {
         seg += `, conforme carta de preposição no ID ${String(party.cartaId).trim()}`;
-      } else if (party.cartaTipo === 'prazo') {
-        const dias = parseInt(party.cartaPrazoDias, 10) || 5;
-        seg += `, requerendo o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para juntada da respectiva carta de preposição aos autos`;
       }
     } else if (qualidade === 'proprietario') {
       if (party.atoTipo === 'id' && String(party.atoId || '').trim()) {
@@ -192,10 +193,11 @@
     return seg;
   }
 
-  function buildAdvogadoSegment(party, generoParte) {
+  function buildAdvogadoSegment(party, generoParte, repGenero) {
     const U = getUtils();
-    const acomp = generoParte === 'o' ? 'acompanhado' : 'acompanhada';
-    const desacomp = generoParte === 'o' ? 'desacompanhado' : 'desacompanhada';
+    const genRef = repGenero ? (repGenero === 'M' ? 'o' : 'a') : generoParte;
+    const acomp = genRef === 'o' ? 'acompanhado' : 'acompanhada';
+    const desacomp = genRef === 'o' ? 'desacompanhado' : 'desacompanhada';
 
     if (!party.temAdv) {
       return `, ${desacomp} de advogado`;
@@ -207,20 +209,17 @@
     }
 
     const advGen = party.advGenero === 'M' ? 'M' : 'F';
-    const advExpr = advGen === 'M' ? 'de seu advogado' : 'de sua advogada';
+    const advExpr = advGen === 'M' ? 'do advogado' : 'da advogada';
     let seg = `, ${acomp} ${advExpr}, ${U.formatLawyerName(advNomeClean, advGen)}`;
 
     const oab = U.formatOab(party.advOab);
-    if (oab) seg += `, ${oab}`;
+    if (oab) seg += ` - ${oab}`;
 
     const sit = party.advSituacao || 'procuracao';
     const procId = String(party.advProcId || '').trim();
     if (sit === 'substabelecimento') {
       seg += procId ? `, conforme substabelecimento no ID ${procId}` : ', conforme substabelecimento nos autos';
-    } else if (sit === 'prazo') {
-      const dias = parseInt(party.advPrazoDias, 10) || 5;
-      seg += `, que requer o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para juntada de procuração/substabelecimento aos autos`;
-    } else if (procId) {
+    } else if (sit !== 'prazo' && procId) {
       seg += `, conforme procuração no ID ${procId}`;
     }
 
@@ -235,39 +234,90 @@
     return '';
   }
 
+  function getAtivoPrazoRepresentacao(ativos) {
+    const cartaAtivo = ativos.find(a =>
+      a.presente &&
+      a.prepostoTipo && a.prepostoTipo !== 'nenhum' &&
+      a.prepostoQualidade !== 'proprietario' &&
+      a.cartaTipo === 'prazo'
+    );
+    const advAtivo = ativos.find(a =>
+      (a.presente || a.ausenciaMotivo === 'so_advogado') &&
+      a.temAdv &&
+      a.advSituacao === 'prazo'
+    );
+    return {
+      cartaAtivo,
+      advAtivo,
+      cartaDias: cartaAtivo ? (parseInt(cartaAtivo.cartaPrazoDias, 10) || 5) : 0,
+      advDias: advAtivo ? (parseInt(advAtivo.advPrazoDias, 10) || 5) : 0
+    };
+  }
+
   function buildPedidoAutoraParagraph(state, roles, ativos, passivos) {
     const U = getUtils();
     const ativoPresente = ativos.find(a => a.presente || (!a.presente && a.ausenciaMotivo === 'so_advogado'));
     const modeloObj = global.CejuscModelos && global.CejuscModelos.getById(state.modelo, state.fase);
-    if (!modeloObj || typeof modeloObj.manifestacaoAtivo !== 'function') return '';
 
-    // Para redesignação com novo endereço informado, permite gerar mesmo se autora ausente/peticionou
-    if (!ativoPresente && state.modelo !== 'redesignacao_novo_endereco' && state.modelo !== 'execucao_redesignacao') {
-      return '';
+    const { cartaAtivo, advAtivo, cartaDias, advDias } = getAtivoPrazoRepresentacao(ativos);
+    let repClause = '';
+    if (cartaAtivo && advAtivo) {
+      const pCarta = U.formatQuantidadeExtenso(cartaDias, 'dia', 'dias', false);
+      const pAdv = U.formatQuantidadeExtenso(advDias, 'dia', 'dias', false);
+      repClause = cartaDias === advDias
+        ? `o prazo de ${pCarta} para juntada da respectiva carta de preposição e do instrumento de procuração/substabelecimento aos autos`
+        : `o prazo de ${pCarta} para juntada da respectiva carta de preposição aos autos e o prazo de ${pAdv} para juntada do instrumento de procuração/substabelecimento aos autos`;
+    } else if (cartaAtivo) {
+      const pCarta = U.formatQuantidadeExtenso(cartaDias, 'dia', 'dias', false);
+      repClause = `o prazo de ${pCarta} para juntada da respectiva carta de preposição aos autos`;
+    } else if (advAtivo) {
+      const pAdv = U.formatQuantidadeExtenso(advDias, 'dia', 'dias', false);
+      repClause = `o prazo de ${pAdv} para juntada do instrumento de procuração/substabelecimento aos autos`;
     }
 
-    const firstPassivoCert = (passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
-    const raw = modeloObj.manifestacaoAtivo({
-      state,
-      v: state.variaveis || {},
-      U,
-      roles,
-      party: ativoPresente || ativos[0],
-      firstPassivoCert
-    });
-    const text = String(raw || '').trim();
-    if (!text) return '';
-
-    // Se o modelo já devolveu frase completa começando por sujeito ("A parte requerente..."), usa direto
-    if (/^(A\s+parte|As\s+partes|O\s+requerente|A\s+requerente|Os\s+requerentes|As\s+requerentes|O\s+exequente|A\s+exequente|Os\s+exequentes|As\s+exequentes)/i.test(text)) {
-      return text.endsWith('.') ? text : text + '.';
+    let modelText = '';
+    if (modeloObj && typeof modeloObj.manifestacaoAtivo === 'function') {
+      if (ativoPresente || state.modelo === 'redesignacao_novo_endereco' || state.modelo === 'execucao_redesignacao') {
+        const firstPassivoCert = (passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
+        modelText = String(modeloObj.manifestacaoAtivo({
+          state,
+          v: state.variaveis || {},
+          U,
+          roles,
+          party: ativoPresente || ativos[0],
+          firstPassivoCert
+        }) || '').trim();
+      }
     }
+
+    if (!repClause && !modelText) return '';
 
     const sujeito = roles.ativoArtigo.charAt(0).toUpperCase() + roles.ativoArtigo.slice(1);
-    const body = text.replace(/\.$/, '');
+    const verboReq = roles.pluralAtivo ? 'requereram' : 'requereu';
+
+    if (repClause && !modelText) {
+      return `${sujeito} ${verboReq} ${repClause}.`;
+    }
+
+    if (repClause && modelText) {
+      const body = modelText.replace(/\.$/, '');
+      if (/^requerendo\b/i.test(body)) {
+        return `${sujeito} ${verboReq} ${repClause}, bem como ${body.replace(/^requerendo\s+/i, '')}.`;
+      }
+      const modelSentence = /^(A\s+parte|As\s+partes|O\s+requerente|A\s+requerente|Os\s+requerentes|As\s+requerentes|O\s+exequente|A\s+exequente|Os\s+exequentes|As\s+exequentes)/i.test(body)
+        ? `${body}.`
+        : `${sujeito} manifestou-se ${body}.`;
+      return `${sujeito} ${verboReq} ${repClause}. ${modelSentence}`;
+    }
+
+    // Apenas manifestação do modelo
+    if (/^(A\s+parte|As\s+partes|O\s+requerente|A\s+requerente|Os\s+requerentes|As\s+requerentes|O\s+exequente|A\s+exequente|Os\s+exequentes|As\s+exequentes)/i.test(modelText)) {
+      return modelText.endsWith('.') ? modelText : modelText + '.';
+    }
+
+    const body = modelText.replace(/\.$/, '');
     if (/^requerendo\b/i.test(body)) {
-      const verbo = roles.pluralAtivo ? 'requereram' : 'requereu';
-      return `${sujeito} ${body.replace(/^requerendo\b/i, verbo)}.`;
+      return `${sujeito} ${body.replace(/^requerendo\b/i, verboReq)}.`;
     }
     if (/^informando\b/i.test(body)) {
       const verbo = roles.pluralAtivo ? 'informaram' : 'informou';
@@ -288,9 +338,10 @@
 
     if (party.presente) {
       let line = `Presente ${role.artigo}${nomeParte}${docStr}`;
+      const repInfo = getRepresentativeInfo(party);
       // Regra estrita: REPRESENTANTE sempre antes de ADVOGADO (sem misturar pedido da autora aqui)
       line += buildPrepostoSegment(party, role.g);
-      line += buildAdvogadoSegment(party, role.g);
+      line += buildAdvogadoSegment(party, role.g, repInfo.prepNome ? repInfo.prepGenero : '');
       return line + '.';
     }
 
@@ -356,9 +407,10 @@
 
     if (party.presente) {
       let line = `Presente ${role.artigo}${nomeParte}${docStr}`;
+      const repInfo = getRepresentativeInfo(party);
       // Regra estrita: REPRESENTANTE sempre antes de ADVOGADO
       line += buildPrepostoSegment(party, role.g);
-      line += buildAdvogadoSegment(party, role.g);
+      line += buildAdvogadoSegment(party, role.g, repInfo.prepNome ? repInfo.prepGenero : '');
       return line + '.';
     }
 
@@ -500,6 +552,8 @@
     const advRefAtivo = firstAtivoWithAdv && firstAtivoWithAdv.advGenero === 'M' ? 'de seu advogado' : 'de sua advogada';
     const porMeioAdv = temAdvAtivo ? `, por meio ${advRefAtivo},` : '';
     const firstPassivoCert = (passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
+    const { cartaAtivo, advAtivo } = getAtivoPrazoRepresentacao(ativos);
+    const hasPrazoDocAtivo = Boolean(cartaAtivo || advAtivo);
 
     const ctx = {
       state,
@@ -514,6 +568,7 @@
       advRefAtivo,
       porMeioAdv,
       firstPassivoCert,
+      hasPrazoDocAtivo,
       intimeAtivo: roles.pluralAtivo ? `intimem-se ${roles.ativoArtigo}` : `intime-se ${roles.ativoArtigo}`,
       verboIndique: roles.pluralAtivo ? 'indiquem' : 'indique',
       verboManifeste: roles.pluralAtivo ? 'manifestem-se' : 'manifeste-se',
@@ -596,16 +651,31 @@
     const pedidoAutora = buildPedidoAutoraParagraph(state, roles, ativos, passivos);
     if (pedidoAutora) blocks.push(pedidoAutora);
 
-    // 6. Desfecho / Decisão Judicial (reflete também prazo de juntada de procuração/substabelecimento se solicitado)
+    // 6. Desfecho / Decisão Judicial (inclui prazo de carta de preposição e/ou procuração no início do despacho)
     const decisionBlocks = buildDecisionBlocks(state, roles, team, ativos, passivos);
-    const advPrazoAtivo = ativos.find(a => (a.presente || a.ausenciaMotivo === 'so_advogado') && a.temAdv && a.advSituacao === 'prazo');
+    const { cartaAtivo, advAtivo, cartaDias, advDias } = getAtivoPrazoRepresentacao(ativos);
     const advPrazoPassivo = passivos.find(p => p.presente && p.temAdv && p.advSituacao === 'prazo');
-    if ((advPrazoAtivo || advPrazoPassivo) && decisionBlocks.length > 0 && global.CejuscModelos && global.CejuscModelos.buildPrazoDocumentoClause) {
+    if ((cartaAtivo || advAtivo || advPrazoPassivo) && decisionBlocks.length > 0) {
       const idxTrans = decisionBlocks.findIndex(b => /^Em seguida,/i.test(b));
       if (idxTrans >= 0) {
         const extraPrazos = [];
-        if (advPrazoAtivo) {
-          extraPrazos.push(global.CejuscModelos.buildPrazoDocumentoClause({ U, roles }, 'procuracao_substabelecimento', advPrazoAtivo.advPrazoDias || 5));
+        const hasFollowUp = decisionBlocks.length > idxTrans + 1;
+        const defiroTxt = hasFollowUp ? 'Defiro os pedidos.' : 'Defiro o pedido.';
+        if (cartaAtivo && advAtivo) {
+          const pStr = U.formatQuantidadeExtenso(cartaDias, 'dia', 'dias', false);
+          extraPrazos.push(
+            `${defiroTxt} Concedo o prazo de ${pStr} ${roles.aoAtivo} para apresentar a carta de preposição e o instrumento de procuração/substabelecimento aos autos, sob pena de extinção processual sem resolução do mérito, com fundamento no art. 51, inciso I, da Lei nº 9.099/95.`
+          );
+        } else if (cartaAtivo) {
+          const pStr = U.formatQuantidadeExtenso(cartaDias, 'dia', 'dias', false);
+          extraPrazos.push(
+            `${defiroTxt} Concedo o prazo de ${pStr} ${roles.aoAtivo} para apresentar a carta de preposição aos autos, sob pena de extinção processual sem resolução do mérito, com fundamento no art. 51, inciso I, da Lei nº 9.099/95.`
+          );
+        } else if (advAtivo) {
+          const pStr = U.formatQuantidadeExtenso(advDias, 'dia', 'dias', false);
+          extraPrazos.push(
+            `${defiroTxt} Concedo o prazo de ${pStr} ${roles.aoAtivo} para apresentar o instrumento de procuração/substabelecimento aos autos, sob pena de extinção processual sem resolução do mérito, com fundamento no art. 51, inciso I, da Lei nº 9.099/95.`
+          );
         }
         if (advPrazoPassivo) {
           const diasP = parseInt(advPrazoPassivo.advPrazoDias, 10) || 5;
