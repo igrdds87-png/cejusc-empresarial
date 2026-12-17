@@ -798,24 +798,6 @@
     $(`${prefix}AusenciaMotivo`).value = p.ausenciaMotivo;
 
     let showAdvFields = false;
-    const telEl = $(`${prefix}Telefone`);
-    if (telEl) {
-      telEl.addEventListener('input', e => {
-        e.target.value = formatPhoneBR(e.target.value);
-        getParty().telefone = e.target.value;
-        saveDraftToSession();
-      });
-    }
-    if (isPassivo) {
-      const citEl = $('passivoCitacaoId');
-      if (citEl) {
-        citEl.addEventListener('input', e => {
-          getParty().citacaoId = e.target.value;
-          saveDraftToSession();
-        });
-      }
-    }
-
     if (!isPassivo) {
       $('ativoAusenciaInjustWrap').classList.toggle('hidden', p.ausenciaMotivo !== 'injustificada');
       $('ativoAusenciaIntimacaoId').value = p.ausenciaIntimacaoId || '';
