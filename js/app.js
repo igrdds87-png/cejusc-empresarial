@@ -32,6 +32,8 @@
     return {
       nome: '',
       doc: '',
+      telefone: '',
+      citacaoId: '',
       genero: 'a',
       generoManual: false,
       presente: true,
@@ -727,6 +729,12 @@
 
     $(`${prefix}Nome`).value = p.nome || '';
     $(`${prefix}Doc`).value = p.doc || '';
+    const telEl = $(`${prefix}Telefone`);
+    if (telEl) telEl.value = p.telefone || '';
+    if (isPassivo) {
+      const citEl = $('passivoCitacaoId');
+      if (citEl) citEl.value = p.citacaoId || '';
+    }
 
     if (isPassivo) {
       document.querySelectorAll('[data-passivo-gen]').forEach(b => {
@@ -790,6 +798,24 @@
     $(`${prefix}AusenciaMotivo`).value = p.ausenciaMotivo;
 
     let showAdvFields = false;
+    const telEl = $(`${prefix}Telefone`);
+    if (telEl) {
+      telEl.addEventListener('input', e => {
+        e.target.value = formatPhoneBR(e.target.value);
+        getParty().telefone = e.target.value;
+        saveDraftToSession();
+      });
+    }
+    if (isPassivo) {
+      const citEl = $('passivoCitacaoId');
+      if (citEl) {
+        citEl.addEventListener('input', e => {
+          getParty().citacaoId = e.target.value;
+          saveDraftToSession();
+        });
+      }
+    }
+
     if (!isPassivo) {
       $('ativoAusenciaInjustWrap').classList.toggle('hidden', p.ausenciaMotivo !== 'injustificada');
       $('ativoAusenciaIntimacaoId').value = p.ausenciaIntimacaoId || '';
@@ -1684,6 +1710,15 @@
       ? prev.endereco
       : (enderecoAuto || 'X');
 
+    const ativosTels = (state.ativos || [])
+      .map(a => String(a.telefone || '').trim())
+      .filter(Boolean)
+      .join(' / ');
+    const passivosTels = (state.passivos || [])
+      .map(p => String(p.telefone || '').trim())
+      .filter(Boolean)
+      .join(' / ');
+
     state.ficha = {
       data: U.getTodayInfo().numerica,
       responsavel: getConciliadorPrimeiroNome(state.conciliadorId),
@@ -1691,10 +1726,10 @@
       cpfCnpjAtivo: ativosDocs,
       endereco: enderecoFinal,
       email: prev.email || 'X',
-      telefone: prev.telefone || 'X',
+      telefone: ativosTels || prev.telefone || 'X',
       nomeRequerida: passivosNomes,
       cpfCnpjRequerida: passivosDocs,
-      contatoRequerida: prev.contatoRequerida || 'x',
+      contatoRequerida: passivosTels || prev.contatoRequerida || 'x',
       preposto: getAtivoPrepostoNome(),
       natureza: prev.natureza === 'PRÉ-PROCESSUAL' ? 'PRÉ-PROCESSUAL' : 'PROCESSUAL',
       descricao: termoPlain,
@@ -2024,6 +2059,24 @@
       renderPartyUI(prefix);
       saveDraftToSession();
     });
+
+    const telEl = $(`${prefix}Telefone`);
+    if (telEl) {
+      telEl.addEventListener('input', e => {
+        e.target.value = formatPhoneBR(e.target.value);
+        getParty().telefone = e.target.value;
+        saveDraftToSession();
+      });
+    }
+    if (isPassivo) {
+      const citEl = $('passivoCitacaoId');
+      if (citEl) {
+        citEl.addEventListener('input', e => {
+          getParty().citacaoId = e.target.value;
+          saveDraftToSession();
+        });
+      }
+    }
 
     if (!isPassivo) {
       $('ativoAusenciaIntimacaoId').addEventListener('input', e => {

@@ -200,7 +200,7 @@
     const desacomp = genRef === 'o' ? 'desacompanhado' : 'desacompanhada';
 
     if (!party.temAdv) {
-      return `, ${desacomp} de advogado`;
+      return '';
     }
 
     const advNomeClean = String(party.advNome || '').trim();
@@ -348,6 +348,8 @@
 
     if (party.presente) {
       let line = `Presente ${role.artigo}${nomeParte}${docStr}`;
+      const telAtivo = String(party.telefone || '').trim();
+      if (telAtivo) line += `, telefone ${telAtivo}`;
       const repInfo = getRepresentativeInfo(party);
       // Regra estrita: REPRESENTANTE sempre antes de ADVOGADO (sem misturar pedido da autora aqui)
       line += buildPrepostoSegment(party, role.g);
@@ -406,6 +408,10 @@
 
     if (party.presente) {
       let line = `Presente ${role.artigo}${nomeParte}${docStr}`;
+      const telPassivo = String(party.telefone || '').trim();
+      if (telPassivo) line += `, telefone ${telPassivo}`;
+      const citId = String(party.citacaoId || '').trim();
+      if (citId) line += `, ${role.g === 'o' ? 'citado' : 'citada'} conforme ID ${citId}`;
       const repInfo = getRepresentativeInfo(party);
       // Regra estrita: REPRESENTANTE sempre antes de ADVOGADO
       line += buildPrepostoSegment(party, role.g);

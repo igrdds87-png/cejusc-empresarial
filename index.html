@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,800&display=swap" />
-  <link rel="stylesheet" href="style.css?v=20261216-2" />
+  <link rel="stylesheet" href="style.css?v=20261217-1" />
 </head>
 <body>
   <!-- =========================================================
@@ -441,9 +441,15 @@
                 <input type="text" id="ativoNome" class="control" placeholder="Ex.: EMPRESA EXEMPLO LTDA" />
               </div>
 
-              <div class="field">
-                <label for="ativoDoc">CPF ou CNPJ</label>
-                <input type="text" id="ativoDoc" class="control" placeholder="000.000.000-00 ou 00.000.000/0001-00" />
+              <div class="form-row form-row-2">
+                <div class="field">
+                  <label for="ativoDoc">CPF ou CNPJ</label>
+                  <input type="text" id="ativoDoc" class="control" placeholder="000.000.000-00 ou 00.000.000/0001-00" />
+                </div>
+                <div class="field">
+                  <label for="ativoTelefone">Telefone (opcional)</label>
+                  <input type="text" id="ativoTelefone" class="control" placeholder="(00) 00000-0000" />
+                </div>
               </div>
 
               <div class="field">
@@ -648,6 +654,16 @@
               <!-- Bloco Polo Passivo PRESENTE -->
               <div id="passivoPresenteBox" class="conditional-stack">
                 <div class="card-section">
+                  <div class="form-row form-row-2">
+                    <div class="field">
+                      <label for="passivoTelefone">Telefone (opcional)</label>
+                      <input type="text" id="passivoTelefone" class="control" placeholder="(00) 00000-0000" />
+                    </div>
+                    <div class="field">
+                      <label for="passivoCitacaoId">ID da Citação (opcional)</label>
+                      <input type="text" id="passivoCitacaoId" class="control" placeholder="Ex.: 32829942" />
+                    </div>
+                  </div>
                   <div class="field">
                     <label>Representante da Empresa</label>
                     <div class="segmented" role="group" aria-label="Tipo de representante polo passivo">
@@ -1158,31 +1174,31 @@
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <!-- Dados e utilitários base -->
-  <script src="js/default_data.js?v=20261216-2"></script>
-  <script src="js/utils.js?v=20261216-2"></script>
+  <script src="js/default_data.js?v=20261217-1"></script>
+  <script src="js/utils.js?v=20261217-1"></script>
 
   <!-- Catálogo e Modelos Oficiais (separação estrita Conhecimento vs. Execução) -->
-  <script src="modelos/catalogo_modelos.js?v=20261216-2"></script>
+  <script src="modelos/catalogo_modelos.js?v=20261217-1"></script>
   <!-- Rito: Conhecimento -->
-  <script src="modelos/acordo_conhecimento.js?v=20261216-2"></script>
-  <script src="modelos/infrutifera_julgamento_antecipado.js?v=20261216-2"></script>
-  <script src="modelos/infrutifera_aij.js?v=20261216-2"></script>
-  <script src="modelos/infrutifera_vara_origem.js?v=20261216-2"></script>
-  <script src="modelos/redesignacao_citacao.js?v=20261216-2"></script>
-  <script src="modelos/pesquisa_sisbajud_infojud.js?v=20261216-2"></script>
-  <script src="modelos/indeferimento_pesquisa_eleusa.js?v=20261216-2"></script>
-  <script src="modelos/consulta_secretaria.js?v=20261216-2"></script>
-  <script src="modelos/revelia_art20.js?v=20261216-2"></script>
-  <script src="modelos/extincao_art51.js?v=20261216-2"></script>
-  <script src="modelos/suspensao_arquivamento.js?v=20261216-2"></script>
-  <script src="modelos/obito.js?v=20261216-2"></script>
-  <script src="modelos/empresa_baixada.js?v=20261216-2"></script>
+  <script src="modelos/acordo_conhecimento.js?v=20261217-1"></script>
+  <script src="modelos/infrutifera_julgamento_antecipado.js?v=20261217-1"></script>
+  <script src="modelos/infrutifera_aij.js?v=20261217-1"></script>
+  <script src="modelos/infrutifera_vara_origem.js?v=20261217-1"></script>
+  <script src="modelos/redesignacao_citacao.js?v=20261217-1"></script>
+  <script src="modelos/pesquisa_sisbajud_infojud.js?v=20261217-1"></script>
+  <script src="modelos/indeferimento_pesquisa_eleusa.js?v=20261217-1"></script>
+  <script src="modelos/consulta_secretaria.js?v=20261217-1"></script>
+  <script src="modelos/revelia_art20.js?v=20261217-1"></script>
+  <script src="modelos/extincao_art51.js?v=20261217-1"></script>
+  <script src="modelos/suspensao_arquivamento.js?v=20261217-1"></script>
+  <script src="modelos/obito.js?v=20261217-1"></script>
+  <script src="modelos/empresa_baixada.js?v=20261217-1"></script>
   <!-- Rito: Execução -->
-  <script src="modelos/acordo_execucao.js?v=20261216-2"></script>
-  <script src="modelos/execucao_desfechos.js?v=20261216-2"></script>
+  <script src="modelos/acordo_execucao.js?v=20261217-1"></script>
+  <script src="modelos/execucao_desfechos.js?v=20261217-1"></script>
 
   <!-- Motor principal e interface -->
-  <script src="js/manual_prompt.js?v=20261216-2"></script>
-  <script src="js/app.js?v=20261216-2"></script>
+  <script src="js/manual_prompt.js?v=20261217-1"></script>
+  <script src="js/app.js?v=20261217-1"></script>
 </body>
 </html>
