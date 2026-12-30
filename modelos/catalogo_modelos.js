@@ -151,6 +151,14 @@
     const verboPagar = roles.pluralPassivo ? 'pagarão' : 'pagará';
     const frases = [];
 
+    // Divisão com sobra de centavos: a última parcela fecha a conta
+    let ultimaStr = '';
+    if (valorTotalNum !== null && valorParcelaNum !== null && qtdParcelas > 1) {
+      const resto = Math.round((valorTotalNum - (valorEntradaNum || 0) - valorParcelaNum * (qtdParcelas - 1)) * 100) / 100;
+      const sobra = Math.round(Math.abs(resto - valorParcelaNum) * 100);
+      if (sobra > 0 && sobra <= qtdParcelas) ultimaStr = `, sendo a última no valor de ${U.formatValorCompleto(resto)}`;
+    }
+
     let fraseValor = `As partes firmaram o seguinte acordo: ${passivoCap} ${verboPagar} ${roles.aoAtivo}`;
     if (valorTotalNum !== null) {
       fraseValor += ` o valor total de ${U.formatValorCompleto(valorTotalNum)}`;
@@ -165,7 +173,7 @@
         : (dataEntradaInfo ? `, com vencimento em ${dataEntradaInfo.extenso}` : '');
       const qtdStr = U.formatNumeroComExtenso(qtdParcelas, true);
       const parcLabel = qtdParcelas === 1 ? 'parcela restante' : 'parcelas mensais e sucessivas restantes';
-      const parcValStr = valorParcelaNum !== null ? ` de ${U.formatValorCompleto(valorParcelaNum)}${qtdParcelas > 1 ? ' cada' : ''}` : '';
+      const parcValStr = valorParcelaNum !== null ? ` de ${U.formatValorCompleto(valorParcelaNum)}${qtdParcelas > 1 ? ' cada' : ''}${ultimaStr}` : '';
       fraseValor += `, mediante entrada ${entradaValStr ? `no valor de ${entradaValStr}` : 'no valor acordado'}${entradaVencStr}, e o saldo remanescente em ${qtdStr} ${parcLabel}${parcValStr}.`;
       if (dataPrimInfo) {
         if (qtdParcelas === 1) {
@@ -188,7 +196,7 @@
     } else {
       const qtdStr = U.formatNumeroComExtenso(qtdParcelas, true);
       if (valorParcelaNum !== null) {
-        fraseValor += `, a ser pago em ${qtdStr} parcelas mensais e sucessivas de ${U.formatValorCompleto(valorParcelaNum)} cada.`;
+        fraseValor += `, a ser pago em ${qtdStr} parcelas mensais e sucessivas de ${U.formatValorCompleto(valorParcelaNum)} cada${ultimaStr}.`;
       } else {
         fraseValor += `, a ser pago em ${qtdStr} parcelas mensais e sucessivas.`;
       }

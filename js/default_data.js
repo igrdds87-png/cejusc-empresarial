@@ -10,32 +10,37 @@
     {
       id: 'prep_nathalia',
       nome: 'Nathalia Nayelly Marques Lisboa',
-      cpf: '044.889.932-90',
+      cpf: '',
       genero: 'F',
       oficial: true
     },
     {
       id: 'prep_klayanne',
       nome: 'Klayanne Francimary Feitosa Seabra',
-      cpf: '928.338.102-53',
+      cpf: '',
       genero: 'F',
       oficial: true
     },
     {
       id: 'prep_ane',
       nome: 'Ane Manoelle Silva Oliveira',
-      cpf: '007.323.242-46',
+      cpf: '',
       genero: 'F',
       oficial: true
     },
     {
       id: 'prep_victoria',
       nome: 'Victoria Bezerra da Silva',
-      cpf: '034.855.912-70',
+      cpf: '',
       genero: 'F',
       oficial: true
     }
   ];
+
+  // Os CPFs não ficam no código (repositório público): são guardados só neste navegador
+  let cpfsSalvos = {};
+  try { cpfsSalvos = JSON.parse(global.localStorage.getItem('cejusc_cpfs_prepostos')) || {}; } catch (e) { /* sem armazenamento */ }
+  PREPOSTOS_OFICIAIS.forEach(p => { p.cpf = cpfsSalvos[p.id] || ''; });
 
   // Magistrados da Pauta em ordem alfabética (Eleusa com S — padrão)
   const JUIZES = [

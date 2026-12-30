@@ -151,7 +151,7 @@
       const found = D.PREPOSTOS_OFICIAIS.find(p => p.id === party.prepostoOficialId);
       if (found) {
         prepNome = found.nome;
-        prepCpf = found.cpf;
+        prepCpf = found.cpf || '[CADASTRAR CPF]';
         prepGenero = found.genero;
       }
     } else if (party.prepostoTipo === 'avulso') {
@@ -258,6 +258,7 @@
     const U = getUtils();
     const ativoPresente = ativos.find(a => a.presente || (!a.presente && a.ausenciaMotivo === 'so_advogado'));
     const modeloObj = global.CejuscModelos && global.CejuscModelos.getById(state.modelo, state.fase);
+    roles = escopoPassivo(state, roles, ativos, passivos).roles;
 
     const { cartaAtivo, advAtivo, cartaDias, advDias } = getAtivoPrazoRepresentacao(ativos);
     let repClause = '';
@@ -286,14 +287,15 @@
     ];
     if (modeloObj && typeof modeloObj.manifestacaoAtivo === 'function') {
       if (ativoPresente || algumAtivoPeticionou || modelosSemprePedido.includes(state.modelo)) {
-        const firstPassivoCert = (passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
+        const escopo = escopoPassivo(state, roles, ativos, passivos);
+        const firstPassivoCert = (escopo.passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
         modelText = String(modeloObj.manifestacaoAtivo({
           state,
           v: state.variaveis || {},
           U,
-          roles,
+          roles: escopo.roles,
           ativos,
-          passivos,
+          passivos: escopo.passivos,
           party: ativoPresente || ativos[0],
           firstPassivoCert
         }) || '').trim();
@@ -535,6 +537,22 @@
     return paragraphs;
   }
 
+  /* ---------- Vários réus: o desfecho atinge só quem está marcado com aquele motivo ---------- */
+  function escopoPassivo(state, roles, ativos, passivos) {
+    const motivo = { revelia_art20: 'revelia', obito: 'obito', empresa_baixada: 'empresa_baixada' }[state.modelo];
+    if (!motivo || passivos.length < 2) return { roles, passivos };
+    let alvo = passivos.filter(p => !p.presente && p.ausenciaMotivo === motivo);
+    if (!alvo.length && motivo === 'revelia') alvo = passivos.filter(p => !p.presente);
+    if (!alvo.length || alvo.length === passivos.length) return { roles, passivos };
+
+    const fase = state.fase === 'execucao' ? 'execucao' : 'conhecimento';
+    const r = getGroupRoleTerms(fase, ativos, alvo);
+    const nomes = alvo.map(p => String(p.nome || '').trim().toUpperCase()).filter(Boolean);
+    const sufixo = nomes.length ? ` ${nomes.join(' e ')}` : '';
+    ['passivoArtigo', 'doPassivo', 'aoPassivo', 'peloPassivo'].forEach(k => { r[k] += sufixo; });
+    return { roles: r, passivos: alvo };
+  }
+
   /* ---------- Construção dos Modelos Oficiais de Desfecho (via pasta modelos/) ---------- */
   function buildDecisionBlocks(state, roles, team, ativos, passivos) {
     const U = getUtils();
@@ -545,7 +563,8 @@
     const temAdvAtivo = Boolean(firstAtivoWithAdv);
     const advRefAtivo = firstAtivoWithAdv && firstAtivoWithAdv.advGenero === 'M' ? 'de seu advogado' : 'de sua advogada';
     const porMeioAdv = temAdvAtivo ? `, por meio ${advRefAtivo},` : '';
-    const firstPassivoCert = (passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
+    const escopo = escopoPassivo(state, roles, ativos, passivos);
+    const firstPassivoCert = (escopo.passivos.find(p => String(p.ausenciaCertId || '').trim()) || {}).ausenciaCertId || '';
     const { cartaAtivo, advAtivo } = getAtivoPrazoRepresentacao(ativos);
     const hasPrazoDocAtivo = Boolean(cartaAtivo || advAtivo);
 
@@ -553,10 +572,10 @@
       state,
       v,
       U,
-      roles,
+      roles: escopo.roles,
       team,
       ativos,
-      passivos,
+      passivos: escopo.passivos,
       juizTrans,
       temAdvAtivo,
       advRefAtivo,
