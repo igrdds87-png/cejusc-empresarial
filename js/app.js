@@ -772,7 +772,7 @@
 
     $(`${prefix}PrepostoOficial`).value = p.prepostoOficialId || D.PREPOSTOS_OFICIAIS[0].id;
     const foundOf = D.PREPOSTOS_OFICIAIS.find(item => item.id === $(`${prefix}PrepostoOficial`).value);
-    mostrarCpfPreposto(prefix, foundOf);
+    $(`${prefix}PrepostoOficialCpf`).textContent = foundOf ? `CPF automático: ${foundOf.cpf}` : '';
 
     $(`${prefix}PrepostoNome`).value = p.prepostoNome || '';
     $(`${prefix}PrepostoCpf`).value = p.prepostoCpf || '';
@@ -1835,24 +1835,6 @@
   }
 
   /* ---------- Vinculação de Eventos ---------- */
-  /* ---------- CPF dos prepostos: a senha é pedida uma vez por navegador ---------- */
-  function mostrarCpfPreposto(prefix, prep) {
-    const el = $(`${prefix}PrepostoOficialCpf`);
-    el.onclick = null;
-    el.style.cursor = '';
-    if (!prep) { el.textContent = ''; return; }
-    if (prep.cpf) { el.textContent = `CPF automático: ${prep.cpf}`; return; }
-    el.textContent = 'CPF protegido: clique aqui e digite a senha';
-    el.style.cursor = 'pointer';
-    el.onclick = async () => {
-      const senha = window.prompt('Senha dos CPFs (só na primeira vez neste computador):');
-      if (!senha) return;
-      try { await D.liberarCpfs(senha); }
-      catch (e) { window.alert('Senha incorreta.'); return; }
-      $(`${prefix}PrepostoOficial`).dispatchEvent(new Event('change', { bubbles: true }));
-    };
-  }
-
   function bindPartyEvents(prefix) {
     const isPassivo = prefix === 'passivo';
     const getParty = () => getActiveParty(prefix);

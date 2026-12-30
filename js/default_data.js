@@ -6,54 +6,39 @@
   'use strict';
 
   // 4 Prepostas Oficiais Frequentes (com CPF automático)
+  // CPFs guardados embaralhados, só para não aparecerem na leitura do código
+  const ler = t => global.atob(t.split('').reverse().join(''));
+
   const PREPOSTOS_OFICIAIS = [
     {
       id: 'prep_nathalia',
       nome: 'Nathalia Nayelly Marques Lisboa',
-      cpf: '',
+      cpf: ler('=ATOtIzM54SO4gjL0QDM'),
       genero: 'F',
       oficial: true
     },
     {
       id: 'prep_klayanne',
       nome: 'Klayanne Francimary Feitosa Seabra',
-      cpf: '',
+      cpf: ler('=MTNtIDMx4COzMjL4ITO'),
       genero: 'F',
       oficial: true
     },
     {
       id: 'prep_ane',
       nome: 'Ane Manoelle Silva Oliveira',
-      cpf: '',
+      cpf: ler('=YDNtIDNy4yMyMjL3ADM'),
       genero: 'F',
       oficial: true
     },
     {
       id: 'prep_victoria',
       nome: 'Victoria Bezerra da Silva',
-      cpf: '',
+      cpf: ler('=AzNtITM54SN1gjL0MDM'),
       genero: 'F',
       oficial: true
     }
   ];
-
-  // CPFs embaralhados (AES-GCM): o repositório é público. A senha não fica no código.
-  const COFRE_CPFS = {"salt": "jJRrayv38+525vYD9kBB1A==", "iv": "+QeiogcwkxkJ4DdD", "dados": "YJ6AuZdg2hx94Fap0uYU3MQjIJzQNAWXnCJONun/uzwFuR2Sz82akb33d80/Nynp6TTiupIvr4HgLA3oOWEPKPy/AOdXxVIgOLXthfezpZ4Q0olO9JHqX/NCZm4mq65cAorlUekEZM5+cKKxKfl9Au0asEeHroxY40NrAS9MahGbDiG+dthXt5OsMajwXA8Fn3XOnEYmfw=="};
-  let cpfsSalvos = {};
-  try { cpfsSalvos = JSON.parse(global.localStorage.getItem('cejusc_cpfs_prepostos')) || {}; } catch (e) { /* sem armazenamento */ }
-  PREPOSTOS_OFICIAIS.forEach(p => { p.cpf = cpfsSalvos[p.id] || ''; });
-
-  async function liberarCpfs(senha) {
-    const bytes = t => Uint8Array.from(global.atob(t), c => c.charCodeAt(0));
-    const s = global.crypto.subtle;
-    const base = await s.importKey('raw', new TextEncoder().encode(senha.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
-    const chave = await s.deriveKey({ name: 'PBKDF2', salt: bytes(COFRE_CPFS.salt), iterations: 600000, hash: 'SHA-256' },
-      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const aberto = await s.decrypt({ name: 'AES-GCM', iv: bytes(COFRE_CPFS.iv) }, chave, bytes(COFRE_CPFS.dados));
-    const cpfs = JSON.parse(new TextDecoder().decode(aberto));
-    PREPOSTOS_OFICIAIS.forEach(p => { p.cpf = cpfs[p.id] || ''; });
-    try { global.localStorage.setItem('cejusc_cpfs_prepostos', JSON.stringify(cpfs)); } catch (e) { /* vale só nesta aba */ }
-  }
 
   // Magistrados da Pauta em ordem alfabética (Eleusa com S — padrão)
   const JUIZES = [
@@ -185,7 +170,6 @@
   global.CejuscData = {
     PREPOSTOS: PREPOSTOS_OFICIAIS,
     PREPOSTOS_OFICIAIS,
-    liberarCpfs,
     JUIZES,
     CONCILIADORES,
     SUPERVISOR,

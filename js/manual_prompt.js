@@ -151,7 +151,7 @@
       const found = D.PREPOSTOS_OFICIAIS.find(p => p.id === party.prepostoOficialId);
       if (found) {
         prepNome = found.nome;
-        prepCpf = found.cpf || '[DIGITE A SENHA DOS CPFs]';
+        prepCpf = found.cpf;
         prepGenero = found.genero;
       }
     } else if (party.prepostoTipo === 'avulso') {
