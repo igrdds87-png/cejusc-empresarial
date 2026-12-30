@@ -1835,24 +1835,20 @@
   }
 
   /* ---------- Vinculação de Eventos ---------- */
-  /* ---------- CPF dos prepostos: cadastrado uma vez, fica só neste navegador ---------- */
+  /* ---------- CPF dos prepostos: a senha é pedida uma vez por navegador ---------- */
   function mostrarCpfPreposto(prefix, prep) {
     const el = $(`${prefix}PrepostoOficialCpf`);
+    el.onclick = null;
+    el.style.cursor = '';
     if (!prep) { el.textContent = ''; return; }
-    el.textContent = prep.cpf ? `CPF automático: ${prep.cpf} (clique para trocar)` : 'CPF não cadastrado neste computador: clique aqui';
+    if (prep.cpf) { el.textContent = `CPF automático: ${prep.cpf}`; return; }
+    el.textContent = 'CPF protegido: clique aqui e digite a senha';
     el.style.cursor = 'pointer';
-    el.onclick = () => {
-      const digitado = window.prompt(`CPF de ${prep.nome}:`, prep.cpf);
-      if (digitado === null) return;
-      const n = U.onlyDigits(digitado);
-      if (n && n.length !== 11) { window.alert('O CPF precisa ter 11 dígitos.'); return; }
-      prep.cpf = n ? U.maskCPF(n) : '';
-      try {
-        const salvos = JSON.parse(localStorage.getItem('cejusc_cpfs_prepostos')) || {};
-        salvos[prep.id] = prep.cpf;
-        localStorage.setItem('cejusc_cpfs_prepostos', JSON.stringify(salvos));
-      } catch (e) { window.alert('Não consegui guardar o CPF neste navegador.'); }
-      // redispara a escolha para o termo ser gerado de novo
+    el.onclick = async () => {
+      const senha = window.prompt('Senha dos CPFs (só na primeira vez neste computador):');
+      if (!senha) return;
+      try { await D.liberarCpfs(senha); }
+      catch (e) { window.alert('Senha incorreta.'); return; }
       $(`${prefix}PrepostoOficial`).dispatchEvent(new Event('change', { bubbles: true }));
     };
   }

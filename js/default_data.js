@@ -37,10 +37,23 @@
     }
   ];
 
-  // Os CPFs não ficam no código (repositório público): são guardados só neste navegador
+  // CPFs embaralhados (AES-GCM): o repositório é público. A senha não fica no código.
+  const COFRE_CPFS = {"salt": "jJRrayv38+525vYD9kBB1A==", "iv": "+QeiogcwkxkJ4DdD", "dados": "YJ6AuZdg2hx94Fap0uYU3MQjIJzQNAWXnCJONun/uzwFuR2Sz82akb33d80/Nynp6TTiupIvr4HgLA3oOWEPKPy/AOdXxVIgOLXthfezpZ4Q0olO9JHqX/NCZm4mq65cAorlUekEZM5+cKKxKfl9Au0asEeHroxY40NrAS9MahGbDiG+dthXt5OsMajwXA8Fn3XOnEYmfw=="};
   let cpfsSalvos = {};
   try { cpfsSalvos = JSON.parse(global.localStorage.getItem('cejusc_cpfs_prepostos')) || {}; } catch (e) { /* sem armazenamento */ }
   PREPOSTOS_OFICIAIS.forEach(p => { p.cpf = cpfsSalvos[p.id] || ''; });
+
+  async function liberarCpfs(senha) {
+    const bytes = t => Uint8Array.from(global.atob(t), c => c.charCodeAt(0));
+    const s = global.crypto.subtle;
+    const base = await s.importKey('raw', new TextEncoder().encode(senha.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
+    const chave = await s.deriveKey({ name: 'PBKDF2', salt: bytes(COFRE_CPFS.salt), iterations: 600000, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const aberto = await s.decrypt({ name: 'AES-GCM', iv: bytes(COFRE_CPFS.iv) }, chave, bytes(COFRE_CPFS.dados));
+    const cpfs = JSON.parse(new TextDecoder().decode(aberto));
+    PREPOSTOS_OFICIAIS.forEach(p => { p.cpf = cpfs[p.id] || ''; });
+    try { global.localStorage.setItem('cejusc_cpfs_prepostos', JSON.stringify(cpfs)); } catch (e) { /* vale só nesta aba */ }
+  }
 
   // Magistrados da Pauta em ordem alfabética (Eleusa com S — padrão)
   const JUIZES = [
@@ -172,6 +185,7 @@
   global.CejuscData = {
     PREPOSTOS: PREPOSTOS_OFICIAIS,
     PREPOSTOS_OFICIAIS,
+    liberarCpfs,
     JUIZES,
     CONCILIADORES,
     SUPERVISOR,
