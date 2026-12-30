@@ -7,6 +7,31 @@
 (function (global) {
   'use strict';
 
+  // Endereço digitado sem a pontuação final (evita ".." e ".," no texto)
+  function limparEndereco(valor) {
+    return String(valor || '').trim().replace(/[\s.;,]+$/, '');
+  }
+
+  // Números de WhatsApp informados: por executado (2 ou mais no polo passivo)
+  // ou até dois números do único executado.
+  function montarWhatsapp(ctx) {
+    const { v } = ctx;
+    const passivos = Array.isArray(ctx.passivos) ? ctx.passivos : [];
+    let itens = [];
+    if (passivos.length >= 2) {
+      const mapa = v.redesigWhatsapps || {};
+      passivos.forEach((p, idx) => {
+        const tel = String(mapa[idx] || '').trim();
+        const nome = String(p.nome || '').trim().toUpperCase() || `Executado ${idx + 1}`;
+        if (tel) itens.push(`pelo número ${tel}, de ${nome}`);
+      });
+      return itens.join(', e ');
+    }
+    itens = [v.redesigWhatsapp, v.redesigWhatsapp2].map(t => String(t || '').trim()).filter(Boolean);
+    if (!itens.length) return '';
+    return itens.length > 1 ? `pelos números ${itens[0]} e ${itens[1]}` : `pelo número ${itens[0]}`;
+  }
+
   // 1. Execução Infrutífera (Sem Acordo — Prosseguimento da Execução)
   global.CejuscModelos.register({
     id: 'execucao_infrutifera',
@@ -51,14 +76,14 @@
         return `requerendo o prazo de ${U.formatQuantidadeExtenso(dias, 'dia', 'dias', false)} para indicação de novo endereço ${roles.doPassivo}${cond}`;
       }
 
-      const end = String(v.redesigEndereco || '').trim();
-      const zap = String(v.redesigWhatsapp || '').trim();
+      const end = limparEndereco(v.redesigEndereco);
 
       if (tipo === 'fora_horario') {
         return `requerendo a renovação do mandado de citação/intimação na execução fora do horário previsto em lei${end ? ` (${end})` : ''}${cond}`;
       }
       if (tipo === 'whatsapp') {
-        return `requerendo a renovação do mandado de citação/intimação para ${roles.passivoArtigo}${end ? ` no endereço ${end}` : ''}${zap ? ` e autorização via WhatsApp (${zap})` : ' com autorização via WhatsApp'}${cond}`;
+        const zap = montarWhatsapp(ctx);
+        return `requerendo a renovação do mandado de citação/intimação para ${roles.passivoArtigo}${end ? ` no endereço ${end}` : ''}${zap ? `, com autorização via WhatsApp, ${zap}` : ', com autorização via WhatsApp'}${cond}`;
       }
       return `requerendo a redesignação da sessão de conciliação e a expedição de novo mandado para ${roles.passivoArtigo}${end ? ` no endereço: ${end}` : ''}${cond}`;
     },
@@ -66,7 +91,7 @@
     gerar(ctx) {
       const {
         U, v, roles, juizTrans, firstPassivoCert,
-        temAdvAtivo, advRefAtivo, porMeioAdv, intimeAtivo, verboIndique
+        temAdvAtivo, advRefAtivo, porMeioAdv, intimeAtivo, verboIndique, hasPrazoDocAtivo
       } = ctx;
 
       const tipo = v.redesigTipo || 'endereco_informado';
@@ -82,13 +107,16 @@
         return blocks;
       }
 
-      const end = String(v.redesigEndereco || '').trim();
-      const refId = String(v.redesigPetId || firstPassivoCert || '').trim();
+      const end = limparEndereco(v.redesigEndereco);
+      const refId = String(v.redesigPetId || v.desfechoPetId || firstPassivoCert || '').trim();
+      const intimeVerbo = roles.pluralAtivo ? 'INTIMEM-SE' : 'INTIME-SE';
       const intimeLinha = temAdvAtivo
-        ? `INTIME-SE ${roles.ativoArtigo} por meio ${advRefAtivo}.`
-        : `INTIME-SE ${roles.ativoArtigo}.`;
+        ? `${intimeVerbo} ${roles.ativoArtigo} por meio ${advRefAtivo}.`
+        : `${intimeVerbo} ${roles.ativoArtigo}.`;
 
-      blocks.push('Defiro o pedido. Designe-se nova data para audiência de Conciliação na execução, constando data e link para acesso.');
+      // Com prazo de documento, o motor já abre o despacho com "Defiro os pedidos."
+      const defiro = hasPrazoDocAtivo ? '' : 'Defiro o pedido. ';
+      blocks.push(`${defiro}Designe-se nova data para audiência de Conciliação na execução, constando data e link para acesso.`);
       blocks.push(intimeLinha);
 
       if (tipo === 'fora_horario') {
@@ -100,14 +128,14 @@
       }
 
       let expedLine = `EXPEÇA-SE mandado de citação/intimação para ${roles.passivoArtigo} no endereço`;
-      if (refId) expedLine += `, conforme ID ${refId}`;
-      expedLine += end ? `, qual seja: ${end}.` : ' indicado nos autos.';
+      if (end) expedLine += `${refId ? `, conforme ID ${refId}` : ''}, qual seja: ${end}.`;
+      else expedLine += ` indicado nos autos${refId ? `, conforme ID ${refId}` : ''}.`;
       blocks.push(expedLine);
 
       if (tipo === 'whatsapp') {
-        const zap = String(v.redesigWhatsapp || '').trim();
+        const zap = montarWhatsapp(ctx);
         blocks.push(
-          `Fica autorizado o Oficial de Justiça a proceder a intimação ${roles.doPassivo} via WhatsApp${zap ? `, pelo número ${zap},` : ''} ` +
+          `Fica autorizado o Oficial de Justiça a proceder à intimação ${roles.doPassivo} via WhatsApp${zap ? `, ${zap},` : ''} ` +
           `mediante confirmação de identidade e ciência do mandado, juntando os comprovantes aos autos.`
         );
       }
@@ -157,7 +185,7 @@
       const mandId = String(v.consultaMandadoId || firstPassivoCert || '').trim();
       blocks.push(
         mandId
-          ? `Solicite à Secretaria a devolução do mandado expedido no ID ${mandId}. Após, conclusos para regular prosseguimento da execução.`
+          ? `Solicite-se à Secretaria a devolução do mandado expedido no ID ${mandId}. Após, conclusos para regular prosseguimento da execução.`
           : 'Certifique a Secretaria acerca do cumprimento do mandado expedido na execução. Após, conclusos.'
       );
       return blocks;
@@ -185,15 +213,15 @@
     },
 
     gerar(ctx) {
-      const { v, roles, juizTrans, temAdvAtivo, advRefAtivo, intimeAtivo } = ctx;
+      const { v, roles, juizTrans, temAdvAtivo, advRefAtivo, intimeAtivo, hasPrazoDocAtivo } = ctx;
       const sistemas = String(v.pesquisaSistemas || 'SISBAJUD e INFOJUD').trim();
       const porAdv = temAdvAtivo ? `, por meio ${advRefAtivo},` : '';
 
       return [
         `Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`,
-        `Defiro o pedido. Proceda-se à pesquisa de endereço ${roles.doPassivo} via ${sistemas}.`,
+        `${hasPrazoDocAtivo ? '' : 'Defiro o pedido. '}Proceda-se à pesquisa de endereço ${roles.doPassivo} via ${sistemas}.`,
         `1) Localizado novo endereço, designe-se nova data de conciliação na execução, intimando-se as partes.`,
-        `2) Caso não haja novo endereço, ${intimeAtivo}${porAdv} para manifestar-se no prazo de 15 (quinze) dias sobre o prosseguimento da execução, sob pena de extinção.`
+        `2) Caso não haja novo endereço, ${intimeAtivo}${porAdv} para ${roles.pluralAtivo ? 'manifestarem-se' : 'manifestar-se'} no prazo de 15 (quinze) dias sobre o prosseguimento da execução, sob pena de extinção.`
       ];
     }
   });
@@ -212,7 +240,7 @@
       return [
         `Em seguida, ${juizTrans} proferiu a seguinte SENTENÇA:`,
         `Em face da ausência injustificada ${roles.doAtivo} na audiência designada e com fundamento no artigo 51, inciso I, ` +
-        `da Lei nº 9.099/95, JULGO EXTINTA a presente execução. Dou esta Sentença por publicada em audiência. Arquive-se, independente de intimação.`
+        `da Lei nº 9.099/95, JULGO EXTINTA a presente execução. Dou esta Sentença por publicada em audiência. Arquive-se, independentemente de intimação.`
       ];
     }
   });
@@ -241,7 +269,7 @@
         `Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`,
         `Tendo em vista o requerimento ${roles.doAtivo} de suspensão da execução pelo prazo de ${prazoStr}, ` +
         `remetam-se os autos ao arquivo provisório, podendo ${roles.ativoArtigo} requerer o desarquivamento ` +
-        `assim que localizar endereço ou bens passíveis de penhora ${roles.doPassivo}.`
+        `assim que ${roles.pluralAtivo ? 'localizarem' : 'localizar'} endereço ou bens passíveis de penhora ${roles.doPassivo}.`
       ];
     }
   });

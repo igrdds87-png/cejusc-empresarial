@@ -21,7 +21,12 @@
       const motivo = String(v.suspensaoMotivo || '').trim().replace(/\.$/, '');
 
       if (motivo) {
-        return `informando que ${roles.passivoArtigo} ${motivo}, requerendo a suspensão do processo pelo prazo de ${prazoStr}`;
+        const sujeito = roles.ativoArtigo.charAt(0).toUpperCase() + roles.ativoArtigo.slice(1);
+        const informou = roles.pluralAtivo ? 'informaram' : 'informou';
+        const motivoConc = roles.pluralPassivo
+          ? motivo.replace(/^encontra-se\b/i, 'encontram-se').replace(/\be não informou\b/i, 'e não informaram')
+          : motivo;
+        return `${sujeito} ${informou} que ${roles.passivoArtigo} ${motivoConc}, requerendo a suspensão do processo pelo prazo de ${prazoStr}`;
       }
       return `requerendo a suspensão do processo pelo prazo de ${prazoStr}`;
     },
@@ -41,9 +46,9 @@
 
       return [
         `Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`,
-        `Tendo em vista o requerimento ${roles.doAtivo} no qual requer a suspensão do feito pelo prazo de ${prazoStr} ` +
-        `e considerando que ${roles.passivoArtigo} até o presente momento não foi ${encontrada}, ` +
-        `remetam-se os autos ao arquivo, podendo ${roles.ativoArtigo} requerer o desarquivamento caso localize ` +
+        `Tendo em vista o requerimento ${roles.doAtivo} no qual ${roles.pluralAtivo ? 'requerem' : 'requer'} a suspensão do feito pelo prazo de ${prazoStr} ` +
+        `e considerando que ${roles.passivoArtigo} até o presente momento não ${roles.pluralPassivo ? 'foram' : 'foi'} ${encontrada}, ` +
+        `remetam-se os autos ao arquivo, podendo ${roles.ativoArtigo} requerer o desarquivamento caso ${roles.pluralAtivo ? 'localizem' : 'localize'} ` +
         `o endereço atualizado ${roles.doPassivo}.`,
         saiIntimada,
         'Remetam-se os autos ao arquivo.'

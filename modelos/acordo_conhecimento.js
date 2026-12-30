@@ -21,19 +21,6 @@
         `Em seguida, ${ctx.juizTrans} proferiu a seguinte SENTENÇA:`
       ];
 
-      const ativoSemCarta = (ctx.ativos || []).find(
-        a => a.presente && a.prepostoTipo !== 'nao' && a.prepostoQualidade !== 'proprietario' && a.cartaTipo === 'prazo'
-      );
-      if (ativoSemCarta) {
-        blocks.push(
-          global.CejuscModelos.buildPrazoDocumentoClause(
-            ctx,
-            'carta_preposicao',
-            ativoSemCarta.cartaPrazoDias || 5
-          )
-        );
-      }
-
       blocks.push(
         "Homologo, por Sentença, o acordo celebrado entre as partes, para que surta seus jurídicos e legais efeitos, " +
         "e extingo o feito com fulcro no art. 487, inciso III, alínea 'b', do Código de Processo Civil, " +

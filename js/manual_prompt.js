@@ -237,7 +237,7 @@
   function getAtivoPrazoRepresentacao(ativos) {
     const cartaAtivo = ativos.find(a =>
       a.presente &&
-      a.prepostoTipo && a.prepostoTipo !== 'nenhum' &&
+      a.prepostoTipo && a.prepostoTipo !== 'nao' &&
       a.prepostoQualidade !== 'proprietario' &&
       a.cartaTipo === 'prazo'
     );
@@ -316,7 +316,7 @@
       }
       const modelSentence = /^(A\s+parte|As\s+partes|O\s+requerente|A\s+requerente|Os\s+requerentes|As\s+requerentes|O\s+exequente|A\s+exequente|Os\s+exequentes|As\s+exequentes)/i.test(body)
         ? `${body}.`
-        : `${sujeito} manifestou-se ${body}.`;
+        : `${sujeito} ${roles.pluralAtivo ? 'manifestaram-se' : 'manifestou-se'} ${body}.`;
       return `${sujeito} ${verboReq} ${repClause}. ${modelSentence}`;
     }
 
@@ -336,7 +336,7 @@
     if (/^que\s+peticionou\b/i.test(body)) {
       return `${sujeito} ${body.replace(/^que\s+/i, '')}.`;
     }
-    return `${sujeito} manifestou-se ${body}.`;
+    return `${sujeito} ${roles.pluralAtivo ? 'manifestaram-se' : 'manifestou-se'} ${body}.`;
   }
 
   function buildAtivoParagraph(party, fase, state, roles) {
@@ -653,7 +653,8 @@
       const idxTrans = decisionBlocks.findIndex(b => /^Em seguida,/i.test(b));
       if (idxTrans >= 0) {
         const extraPrazos = [];
-        const hasFollowUp = decisionBlocks.length > idxTrans + 1;
+        // plural só quando há mesmo mais de um pedido
+        const hasFollowUp = (cartaAtivo && advAtivo) || decisionBlocks.slice(idxTrans + 1).some(b => /^(Designe-se|Proceda-se|Concedo, ainda)/.test(b));
         const defiroTxt = hasFollowUp ? 'Defiro os pedidos.' : 'Defiro o pedido.';
         if (cartaAtivo && advAtivo) {
           const pStr = U.formatQuantidadeExtenso(cartaDias, 'dia', 'dias', false);

@@ -105,7 +105,7 @@
       mes: m,
       ano: y,
       numerica: `${dd}/${mm}/${y}`,
-      extenso: `${d} de ${MESES[m - 1]} de ${y}`
+      extenso: `${d === 1 ? '1º' : d} de ${MESES[m - 1]} de ${y}`
     };
   }
 
@@ -115,6 +115,7 @@
     let y = parseInt(ano, 10);
     if (y < 100) y += 2000;
     if (!d || !m || m < 1 || m > 12 || !y) return null;
+    if (new Date(y, m - 1, d).getDate() !== d) return null; // 31/02 não existe
     const dd = String(d).padStart(2, '0');
     const mm = String(m).padStart(2, '0');
     return {
@@ -123,7 +124,7 @@
       ano: y,
       iso: `${y}-${mm}-${dd}`,
       numerica: `${dd}/${mm}/${y}`,
-      extenso: `${d} de ${MESES[m - 1]} de ${y}`
+      extenso: `${d === 1 ? '1º' : d} de ${MESES[m - 1]} de ${y}`
     };
   }
 
@@ -137,7 +138,7 @@
     if (numM) return formatDateFromParts(numM[1], numM[2], numM[3]);
 
     const norm = normalizeSearch(s);
-    const extM = norm.match(/^(\d{1,2})\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+de\s+(\d{4})$/);
+    const extM = norm.match(/^(\d{1,2})[º°o]?\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+de\s+(\d{4})$/);
     if (extM) return formatDateFromParts(extM[1], MESES_MAP[extM[2]], extM[3]);
     return null;
   }
@@ -292,6 +293,7 @@
     if (typeof str === 'number') return Number.isFinite(str) && str >= 0 ? Math.round(str * 100) / 100 : null;
     let s = String(str).replace(/R\$/gi, '').replace(/reais?/gi, '').trim();
     if (!s) return null;
+    if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(s)) s = s.replace(/,/g, ''); // 1,000.00
     if (s.includes(',')) {
       s = s.replace(/\./g, '').replace(',', '.');
     } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {

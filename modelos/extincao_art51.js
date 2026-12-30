@@ -11,7 +11,7 @@
     rito: 'conhecimento',
     categoria: '4. Revelia e Extinção',
     titulo: 'Extinção — Art. 51, I (Ausência Injustificada da Autora)',
-    subtitulo: 'Extinção sem resolução do mérito com arquivamento independente de intimação',
+    subtitulo: 'Extinção sem resolução do mérito com arquivamento independentemente de intimação',
     tipoDecisao: 'SENTENÇA',
 
     gerar(ctx) {
@@ -33,7 +33,7 @@
         `Em seguida, ${juizTrans} proferiu a seguinte SENTENÇA:`,
         `Em face da ausência injustificada ${roles.doAtivo} na audiência de Conciliação e com fundamento no artigo 51, ` +
         `inciso I, da Lei nº 9.099/95, JULGO EXTINTO o processo sem resolução do mérito.${clausulaCustas} ` +
-        `Dou esta Sentença por publicada em audiência. Arquive-se, independente de intimação.`
+        `Dou esta Sentença por publicada em audiência. Arquive-se, independentemente de intimação.`
       ];
     }
   });

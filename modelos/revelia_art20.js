@@ -6,6 +6,19 @@
 (function (global) {
   'use strict';
 
+  // Mesmo critério do app (getAtivoPrazoRepresentacao), para não duplicar o prazo
+  function prazoJaPedido(ctx) {
+    const ativos = ctx.ativos || [];
+    if (ctx.v.reveliaPrazoDoc === 'carta_preposicao') {
+      return ativos.some(a => a.presente && a.prepostoTipo && a.prepostoTipo !== 'nao' &&
+        a.prepostoQualidade !== 'proprietario' && a.cartaTipo === 'prazo');
+    }
+    if (ctx.v.reveliaPrazoDoc === 'substabelecimento') {
+      return ativos.some(a => (a.presente || a.ausenciaMotivo === 'so_advogado') && a.temAdv && a.advSituacao === 'prazo');
+    }
+    return false;
+  }
+
   global.CejuscModelos.register({
     id: 'revelia_art20',
     rito: 'conhecimento',
@@ -17,23 +30,28 @@
     manifestacaoAtivo(ctx) {
       const { v, roles } = ctx;
       const cond = global.CejuscModelos.buildRequerimentoCondicional(ctx);
-      const prazoDoc = v.reveliaPrazoDoc || 'nao';
-      const prefixoDoc = prazoDoc === 'substabelecimento'
-        ? 'requerendo o prazo de 05 (cinco) dias para apresentação de substabelecimento nos autos e, em razão da ausência injustificada '
-        : (prazoDoc === 'carta_preposicao'
-          ? 'requerendo o prazo de 05 (cinco) dias para apresentação de Carta de Preposição nos autos e, em razão da ausência injustificada '
-          : 'em razão da ausência injustificada ');
+      const sujeito = roles.ativoArtigo.charAt(0).toUpperCase() + roles.ativoArtigo.slice(1);
+      const pl = roles.pluralAtivo;
+      // Prazo já pedido na ficha da parte autora não é repetido aqui
+      const prazoDoc = prazoJaPedido(ctx) ? 'nao' : (v.reveliaPrazoDoc || 'nao');
+      const docNome = prazoDoc === 'substabelecimento'
+        ? 'substabelecimento'
+        : (prazoDoc === 'carta_preposicao' ? 'Carta de Preposição' : '');
+      const prefixoDoc = docNome
+        ? `${sujeito} ${pl ? 'requereram' : 'requereu'} o prazo de 05 (cinco) dias para apresentação de ${docNome} nos autos e, em razão da ausência injustificada `
+        : `${sujeito}, em razão da ausência injustificada `;
+      const solicita = pl ? 'solicitam' : 'solicita';
 
       if (v.reveliaProvas === 'com_provas') {
         return (
-          `${prefixoDoc}${roles.doPassivo}, solicita a decretação da revelia, ` +
+          `${prefixoDoc}${roles.doPassivo}, ${solicita} a decretação da revelia, ` +
           `manifestando interesse na produção de provas${cond}`
         );
       }
 
       return (
-        `${prefixoDoc}${roles.doPassivo}, solicita a decretação da revelia ` +
-        `e o julgamento antecipado da lide, tendo em vista que não possui outras provas a produzir${cond}`
+        `${prefixoDoc}${roles.doPassivo}, ${solicita} a decretação da revelia ` +
+        `e o julgamento antecipado da lide, tendo em vista que não ${pl ? 'possuem' : 'possui'} outras provas a produzir${cond}`
       );
     },
 
@@ -49,7 +67,7 @@
 
       const blocks = [`Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`];
 
-      const prazoDoc = v.reveliaPrazoDoc || 'nao';
+      const prazoDoc = prazoJaPedido(ctx) ? 'nao' : (v.reveliaPrazoDoc || 'nao');
       if (prazoDoc === 'substabelecimento' || prazoDoc === 'carta_preposicao') {
         blocks.push(global.CejuscModelos.buildPrazoDocumentoClause(ctx, prazoDoc, 5));
       }

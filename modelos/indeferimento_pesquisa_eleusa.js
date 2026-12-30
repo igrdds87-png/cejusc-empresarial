@@ -19,11 +19,13 @@
       const petId = String(v.desfechoPetId || v.pesquisaPetId || '').trim();
       const sis = String(v.pesquisaSistemas || '').trim();
       const sisClause = sis ? `nos sistemas conveniados (${sis})` : 'nos sistemas conveniados';
-      const sujeito = roles.isExec ? 'A parte exequente' : 'A parte requerente';
+      const sujeito = roles.ativoArtigo.charAt(0).toUpperCase() + roles.ativoArtigo.slice(1);
+      const peticionou = roles.pluralAtivo ? 'peticionaram' : 'peticionou';
+      const requereu = roles.pluralAtivo ? 'requereram' : 'requereu';
       if (petId) {
-        return `${sujeito} peticionou no ID ${petId}, requerendo a pesquisa de endereço ${roles.doPassivo} ${sisClause}.`;
+        return `${sujeito} ${peticionou} no ID ${petId}, requerendo a pesquisa de endereço ${roles.doPassivo} ${sisClause}.`;
       }
-      return `${sujeito} requereu a pesquisa de endereço ${roles.doPassivo} ${sisClause}.`;
+      return `${sujeito} ${requereu} a pesquisa de endereço ${roles.doPassivo} ${sisClause}.`;
     },
 
     gerar(ctx) {
@@ -40,7 +42,7 @@
         `Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`,
         `Indefiro o pedido de pesquisa de endereço, por ora, considerando que ${roles.ativoArtigo} ` +
         `${verboComprovou} nos autos o esgotamento dos meios próprios de busca. ` +
-        `${intimeCap}${porMeioAdv} para fornecer o endereço atualizado ${roles.doPassivo} ` +
+        `${intimeCap}${porMeioAdv} para ${roles.pluralAtivo ? 'fornecerem' : 'fornecer'} o endereço atualizado ${roles.doPassivo} ` +
         `no prazo de ${prazoStr}, sob pena de extinção do feito sem resolução do mérito, ` +
         `nos termos do art. 20, § 4º, da Resolução nº 001/96 do Conselho Superior dos Juizados Especiais do TJAP.`
       ];

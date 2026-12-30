@@ -159,14 +159,14 @@
     }
 
     if (isEntradaParcelas) {
-      const entradaValStr = valorEntradaNum !== null ? U.formatValorCompleto(valorEntradaNum) : 'valor acordado';
+      const entradaValStr = valorEntradaNum !== null ? U.formatValorCompleto(valorEntradaNum) : null;
       const entradaVencStr = entradaNoAto
         ? ', paga no ato (na presente audiência)'
         : (dataEntradaInfo ? `, com vencimento em ${dataEntradaInfo.extenso}` : '');
       const qtdStr = U.formatNumeroComExtenso(qtdParcelas, true);
       const parcLabel = qtdParcelas === 1 ? 'parcela restante' : 'parcelas mensais e sucessivas restantes';
       const parcValStr = valorParcelaNum !== null ? ` de ${U.formatValorCompleto(valorParcelaNum)}${qtdParcelas > 1 ? ' cada' : ''}` : '';
-      fraseValor += `, mediante entrada no valor de ${entradaValStr}${entradaVencStr}, e o saldo remanescente em ${qtdStr} ${parcLabel}${parcValStr}.`;
+      fraseValor += `, mediante entrada ${entradaValStr ? `no valor de ${entradaValStr}` : 'no valor acordado'}${entradaVencStr}, e o saldo remanescente em ${qtdStr} ${parcLabel}${parcValStr}.`;
       if (dataPrimInfo) {
         if (qtdParcelas === 1) {
           fraseValor += ` A parcela restante vencerá em ${dataPrimInfo.extenso}, até a quitação integral do débito.`;
@@ -201,8 +201,8 @@
     frases.push(fraseValor);
 
     const forma = v.acordoFormaPagamento || 'pix';
-    const pixChave = String(v.acordoPixChave || '').trim();
-    const dadosBanc = String(v.acordoDadosBancarios || '').trim();
+    const pixChave = String(v.acordoPixChave || '').trim().replace(/[.;,]+$/, '');
+    const dadosBanc = String(v.acordoDadosBancarios || '').trim().replace(/[.;,]+$/, '');
 
     if (forma === 'pix') {
       frases.push(

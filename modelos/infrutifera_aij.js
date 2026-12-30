@@ -41,9 +41,9 @@
         relato,
         `Em seguida, ${juizTrans} proferiu o seguinte DESPACHO:`,
         `Designo audiência de Instrução e Julgamento ${dataHoraClause}, a qual ocorrerá por meio de videoconferência. ` +
-        `Saem os presentes, neste ato, intimados, bem como cientificados que deverão apresentar provas documentais ou testemunhais para o deslinde da causa.`,
+        `Saem os presentes, neste ato, intimados, bem como cientificados de que deverão apresentar provas documentais ou testemunhais para o deslinde da causa.`,
         `Link para acesso à audiência por videoconferência:\nAplicativo Zoom Meeting\n${link}\nID da reunião: ${reuniaoId}`,
-        'Observação: Em caso de impossibilidade técnica ou problemas de conexão com a internet, deverá se dirigir, ' +
+        'Observação: Em caso de impossibilidade técnica ou problemas de conexão com a internet, a parte deverá se dirigir, ' +
         '15 minutos antes da audiência, ao prédio da FECOMÉRCIO (Av. Procópio Rola, esquina com a Rua Eliezer Levy - 2º andar).'
       ];
     }
